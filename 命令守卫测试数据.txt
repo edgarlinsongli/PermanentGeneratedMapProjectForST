@@ -1,0 +1,385 @@
+命令守卫测试数据
+
+使用方式
+1. 每组用例彼此独立。
+2. 先导入该组的 `<initvar>`，再提交后面的 `<UpdateVariable>`。
+3. 重点观察命令守卫是否按“预期”改写命令、拦截写入或自动补位。
+
+===== 用例 01：可见整格 replace 拆成字段级 set =====
+初始变量
+<UpdateVariable>
+<initvar>
+视角:
+  我:
+    x: 12
+    y: 34
+    z: 0
+    描述: 老街拐角，用于测试可见整格改写。
+    svg: <svg></svg>
+
+基准层:
+  "0":
+    层名: 老街基准层
+    待处理的跨层变化: {}
+
+环境:
+  "0":
+    "34":
+      "12":
+        名字: 我的位置
+        描述: 当前视角所在格。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+      "13":
+        名字: 便利店门口
+        描述: 卷帘门半开，门口堆着饮料箱。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+  "1":
+    "3":
+      "1":
+        名字: 老街路口平面图
+        描述: 视角所在十米格的平面图。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+  "2":
+    "0":
+      "0":
+        名字: 老街片区概览
+        描述: 视角所在百米格的概览图。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+
+动物: {}
+</initvar>
+</UpdateVariable>
+
+测试输入
+<UpdateVariable>
+<Analysis>
+- no
+- keep the actor at (12,34,0)
+- update one visible environment cell with a full object payload only
+</Analysis>
+<JSONPatch>
+[
+  {
+    "op": "replace",
+    "path": "/环境/0/34/13",
+    "value": {
+      "名字": "深夜便利店门口",
+      "描述": "卷帘门抬得更高，门口新堆了一排矿泉水。",
+      "svg": "<svg viewBox=\"0 0 40 40\"><rect x=\"4\" y=\"8\" width=\"32\" height=\"24\" fill=\"#7acb7a\"/></svg>"
+    }
+  }
+]
+</JSONPatch>
+</UpdateVariable>
+
+预期
+- 这条 `replace /环境/0/34/13` 不应整格覆盖，而应被拆成 `名字`、`描述`、`svg` 三条字段级 `set`。
+- 不应出现“已拦截”或“已改写到待处理的坐标冲突”的告警。
+- 不应自动补“待生成”占位，因为 `z0/z1/z2` 的视角投影坐标都已存在。
+
+===== 用例 02：insert 深路径自动补父级并改写为 set =====
+初始变量
+<UpdateVariable>
+<initvar>
+视角:
+  我:
+    x: 12
+    y: 34
+    z: 0
+    描述: 老街拐角，用于测试 insert 补父级。
+    svg: <svg></svg>
+
+基准层:
+  "0":
+    层名: 老街基准层
+    待处理的跨层变化: {}
+
+环境:
+  "0":
+    "34":
+      "12":
+        名字: 我的位置
+        描述: 当前视角所在格。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+  "1":
+    "3":
+      "1":
+        名字: 老街路口平面图
+        描述: 视角所在十米格的平面图。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+  "2":
+    "0":
+      "0":
+        名字: 老街片区概览
+        描述: 视角所在百米格的概览图。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+
+动物: {}
+</initvar>
+</UpdateVariable>
+
+测试输入
+<UpdateVariable>
+<Analysis>
+- no
+- keep the actor at (12,34,0)
+- insert a new visible cell field by field so the guard has to create missing parents
+</Analysis>
+<JSONPatch>
+[
+  { "op": "insert", "path": "/环境/0/35/14/名字", "value": "路灯" },
+  { "op": "insert", "path": "/环境/0/35/14/描述", "value": "刚亮起的老式路灯，灯罩边缘有积灰。" },
+  { "op": "insert", "path": "/环境/0/35/14/svg", "value": "<svg></svg>" }
+]
+</JSONPatch>
+</UpdateVariable>
+
+预期
+- 守卫会先补出缺失的 `环境/0/35` 与 `环境/0/35/14` 父级对象。
+- 三条 `insert` 都会改写成 `set`，避免父级缺失导致写入失效。
+- 不应出现拦截或冲突缓存告警。
+
+===== 用例 03：直接写缓存字段与非法父级路径会被拦截 =====
+初始变量
+<UpdateVariable>
+<initvar>
+视角:
+  我:
+    x: 12
+    y: 34
+    z: 0
+    描述: 老街拐角，用于测试非法写入拦截。
+    svg: <svg></svg>
+
+基准层:
+  "0":
+    层名: 老街基准层
+    待处理的跨层变化: {}
+
+环境:
+  "0":
+    "34":
+      "12":
+        名字: 我的位置
+        描述: 当前视角所在格。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+      "13":
+        名字: 便利店门口
+        描述: 现有坐标，用于测试拦截规则。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+  "1":
+    "3":
+      "1":
+        名字: 老街路口平面图
+        描述: 视角所在十米格的平面图。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+  "2":
+    "0":
+      "0":
+        名字: 老街片区概览
+        描述: 视角所在百米格的概览图。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+
+动物: {}
+</initvar>
+</UpdateVariable>
+
+测试输入
+<UpdateVariable>
+<Analysis>
+- no
+- keep the actor at (12,34,0)
+- intentionally write forbidden meta fields and an illegal parent scalar path
+</Analysis>
+<JSONPatch>
+[
+  {
+    "op": "replace",
+    "path": "/环境/0/34/13/待处理的坐标冲突/conflict_manual",
+    "value": {
+      "名字": "手动冲突",
+      "描述": "这条写入应该被守卫直接拦截。",
+      "svg": "<svg></svg>"
+    }
+  },
+  {
+    "op": "replace",
+    "path": "/环境/0/34/13/待更新/task_legacy",
+    "value": {
+      "地点与变化": "旧字段也不允许被直接改写。"
+    }
+  },
+  {
+    "op": "replace",
+    "path": "/环境/0/34",
+    "value": "这是一条非法父级标量写入"
+  }
+]
+</JSONPatch>
+</UpdateVariable>
+
+预期
+- 三条写入都应被拦截，不应进入最终环境数据。
+- 应出现一次拦截告警，数量应为 `3`。
+- 不应出现冲突缓存改写，因为这些写入在进入冲突处理前就被挡掉了。
+
+===== 用例 04：不可见已有坐标的冲突写入改写到待处理的坐标冲突 =====
+初始变量
+<UpdateVariable>
+<initvar>
+视角:
+  我:
+    x: 12
+    y: 34
+    z: 0
+    描述: 老街拐角，用于测试不可见冲突改写。
+    svg: <svg></svg>
+
+基准层:
+  "0":
+    层名: 老街基准层
+    待处理的跨层变化: {}
+
+环境:
+  "0":
+    "34":
+      "12":
+        名字: 我的位置
+        描述: 当前视角所在格。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+    "88":
+      "88":
+        名字: 废弃仓库
+        描述: 远处看不见的旧仓库，用来测试冲突改写。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+  "1":
+    "3":
+      "1":
+        名字: 老街路口平面图
+        描述: 视角所在十米格的平面图。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+  "2":
+    "0":
+      "0":
+        名字: 老街片区概览
+        描述: 视角所在百米格的概览图。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+
+动物: {}
+</initvar>
+</UpdateVariable>
+
+测试输入
+<UpdateVariable>
+<Analysis>
+- no
+- keep the actor at (12,34,0)
+- try to overwrite one existing hidden environment cell with a full object payload
+</Analysis>
+<JSONPatch>
+[
+  {
+    "op": "replace",
+    "path": "/环境/0/88/88",
+    "value": {
+      "名字": "秘密实验室",
+      "描述": "这条写入位于不可见坐标，应该被改写进冲突缓存。",
+      "svg": "<svg viewBox=\"0 0 40 40\"><rect x=\"6\" y=\"6\" width=\"28\" height=\"28\" fill=\"#8899ff\"/></svg>"
+    }
+  }
+]
+</JSONPatch>
+</UpdateVariable>
+
+预期
+- 原坐标 `/环境/0/88/88` 的主体内容不应被直接覆盖。
+- 守卫应在 `/环境/0/88/88/待处理的坐标冲突/conflict_1` 下写入一条冲突记录。
+- 应出现一次“已改写 1 条不可见环境冲突写入”的告警。
+
+===== 用例 05：按视角自动补齐同基准远近层级与更高层级待生成占位 =====
+初始变量
+<UpdateVariable>
+<initvar>
+视角:
+  我:
+    x: 12
+    y: 34
+    z: 0
+    描述: 老街拐角，用于测试自动补待生成占位。
+    svg: <svg></svg>
+
+基准层:
+  "0":
+    层名: 老街基准层
+    待处理的跨层变化: {}
+
+环境:
+  "0":
+    "34":
+      "13":
+        名字: 便利店门口
+        描述: 视角旁边的可见环境。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+  "1":
+    "2":
+      "0":
+        名字: 老街西段街区
+        描述: z1 现有格子 A。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+    "4":
+      "2":
+        名字: 老街中段街区
+        描述: z1 现有格子 B。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+    "7":
+      "5":
+        名字: 河边街区
+        描述: z1 现有格子 C。
+        svg: <svg></svg>
+        待处理的坐标冲突: {}
+
+动物: {}
+</initvar>
+</UpdateVariable>
+
+测试输入
+<UpdateVariable>
+<Analysis>
+- no
+- keep the actor at (12,34,0)
+- only touch a non-environment field so placeholder generation can be observed in isolation
+</Analysis>
+<JSONPatch>
+[
+  {
+    "op": "replace",
+    "path": "/视角/我/描述",
+    "value": "仍站在老街拐角，专门观察命令守卫的自动补位。"
+  }
+]
+</JSONPatch>
+</UpdateVariable>
+
+预期
+- 守卫会自动补出 `/环境/0/34/12`，内容应是名字为“待生成”的叶子对象。
+- 守卫会自动补出 `/环境/1/3/1`，内容应是名字为“待生成”的叶子对象。
+- 因为当前最高同基准层级是 `z=1`，且该层已有 3 个完整坐标，所以还应自动新增 `/环境/2/0/0` 占位。
+- 应出现一条提示信息，内容接近“已补齐 2 个同基准远近层级‘待生成’坐标，并新增 1 个更高远近层级占位。”

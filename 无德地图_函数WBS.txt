@@ -1,0 +1,518 @@
+无德地图
+说明: 这是第一稿树形清单, 当前更适合阅读的主稿是 src/无德地图/无德地图_FWBS_前后端_思维导图.md
+输入: 酒馆聊天变量(stat_data)、脚本变量(settings)、世界书条目、最新助理楼层、用户点击/拖拽/搜索、自定义 API 配置、宿主窗口尺寸
+输出: 可交互地图界面、合法地图变量结构、自动补齐后的楼层消息、二次变量解析后的变量更新结果
+
+说明
+输入: 当前仓库 src/无德地图 的现有实现
+输出: 一份按 UI / DataStructure / Script 拆解的函数型 WBS；UI 与 Script 叶子是具体函数，DataStructure 叶子是具体结构定义或初始化动作
+
+├─ UI
+│  输入: stat_data 地图变量、DOM 容器、用户鼠标键盘事件、窗口尺寸
+│  输出: 地图渲染、工具栏状态、搜索建议、图层切换、信息面板、选中态
+│
+│  ├─ 状态与尺度基础
+│  │  输入: 当前地图状态、z 层级、缩放级别、窗口尺寸
+│  │  输出: 统一状态对象、缩放倍率、基准层推导结果、可用显示参数
+│  │
+│  │  ├─ getOverlayScaleByDepth(depth)
+│  │  │  输入: depth:number
+│  │  │  输出: overlay 投影放大倍数:number
+│  │  ├─ getState()
+│  │  │  输入: 无；隐式读写 window.__spacetimeMapState__
+│  │  │  输出: 地图运行时状态对象 {selectedZ, zoomIndex, centerX, centerY, collapsed, dragging, didDrag, selectedEntityKey, selectedViewId, lastHitSig, lastHitIndex, renderIndex, renderGroups}
+│  │  ├─ safeMod(n, m)
+│  │  │  输入: n:number, m:number
+│  │  │  输出: 安全取模结果:number
+│  │  ├─ getScaleLevel(z)
+│  │  │  输入: z:number|string
+│  │  │  输出: 缩放等级 0..9:number
+│  │  ├─ getZGroupBase(z)
+│  │  │  输入: z:number|string
+│  │  │  输出: 当前 z 所属基准层:number
+│  │  ├─ getBaseByZ(z)
+│  │  │  输入: z:number|string
+│  │  │  输出: 当前 z 对应的坐标倍率:number
+│  │  ├─ getScaleLabel(z)
+│  │  │  输入: z:number|string
+│  │  │  输出: 缩放显示标签:string
+│  │  ├─ getCurrentZoom()
+│  │  │  输入: 无；隐式读取 state.zoomIndex
+│  │  │  输出: 当前屏幕缩放倍率:number
+│  │  ├─ getHostViewportHeight()
+│  │  │  输入: 无；隐式读取 top.innerHeight / window.innerHeight
+│  │  │  输出: 宿主可用高度:number
+│  │  └─ syncMapMaxHeight()
+│  │     输入: 宿主可用高度
+│  │     输出: 无返回值；副作用为写入 CSS 变量 --map-max-height
+│
+│  ├─ 地图数据读取与标准化
+│  │  输入: stat_data、视角节点、环境节点、动物节点
+│  │  输出: 视角列表、图层列表、基准层列表、默认中心坐标、标准化后的 state
+│  │
+│  │  ├─ getMapData()
+│  │  │  输入: 无；隐式读取 getAllVariables().stat_data
+│  │  │  输出: 地图数据对象 mapData|null
+│  │  ├─ isViewpointCandidate(candidate)
+│  │  │  输入: 任意对象 candidate
+│  │  │  输出: 是否可作为视角节点:boolean
+│  │  ├─ getViewList(mapData)
+│  │  │  输入: mapData:object
+│  │  │  输出: 过滤后的视角字典 Record<viewId, view>|null
+│  │  ├─ getAvailableViewIds(mapData)
+│  │  │  输入: mapData:object
+│  │  │  输出: 视角 ID 数组:string[]
+│  │  ├─ getSelectedViewId(mapData)
+│  │  │  输入: mapData:object
+│  │  │  输出: 当前选中的视角 ID:string|null
+│  │  ├─ getViewDisplayName(mapData, viewId)
+│  │  │  输入: mapData:object, viewId:string
+│  │  │  输出: 视角显示名:string
+│  │  ├─ getActiveView(mapData)
+│  │  │  输入: mapData:object
+│  │  │  输出: 当前生效的视角对象:object
+│  │  ├─ getAvailableZList(mapData)
+│  │  │  输入: mapData:object
+│  │  │  输出: 已存在环境层的 z 列表:number[]
+│  │  ├─ getAvailableBaseZList(mapData)
+│  │  │  输入: mapData:object
+│  │  │  输出: 已存在基准层列表:number[]
+│  │  ├─ getAvailableScaleLevelsForBase(mapData, baseZ)
+│  │  │  输入: mapData:object, baseZ:number
+│  │  │  输出: 某基准层下可用缩放等级:number[]
+│  │  ├─ pickClosestScale(availableScales, targetScale)
+│  │  │  输入: availableScales:number[], targetScale:number
+│  │  │  输出: 最接近的可用缩放等级:number|null
+│  │  ├─ getBaselineLayerName(mapData, z)
+│  │  │  输入: mapData:object, z:number
+│  │  │  输出: 基准层名:string
+│  │  ├─ getBaseSelectorLabel(rawName, baseZ)
+│  │  │  输入: rawName:string, baseZ:number
+│  │  │  输出: 基准层选择器标签:string
+│  │  ├─ getLayerName(mapData, z)
+│  │  │  输入: mapData:object, z:number
+│  │  │  输出: 完整图层显示名:string
+│  │  ├─ getDefaultCenter(view, z)
+│  │  │  输入: view:object, z:number
+│  │  │  输出: 默认中心坐标 {x:number, y:number}
+│  │  └─ ensureStateWithMap(mapData)
+│  │     输入: mapData:object
+│  │     输出: 无返回值；副作用为修正 state.selectedZ、state.centerX、state.centerY
+│
+│  ├─ 实体提取与投影建模
+│  │  输入: mapData、z 层级、当前视角、屏幕缩放
+│  │  输出: 可渲染实体列表、跨缩放投影位置、层叠渲染元数据
+│  │
+│  │  ├─ getEntitiesForZ(mapData, z)
+│  │  │  输入: mapData:object, z:number
+│  │  │  输出: 当前 z 层实体数组 Array<{key,type,x,y,z,data}>
+│  │  ├─ mapPointBetweenAdjacentZ(x, y, fromZ, toZ)
+│  │  │  输入: x:number, y:number, fromZ:number, toZ:number
+│  │  │  输出: 映射后的坐标 {x:number, y:number}
+│  │  ├─ getOverlayVisualScale(depth)
+│  │  │  输入: depth:number
+│  │  │  输出: overlay 图标视觉缩放倍率:number
+│  │  ├─ getCharOpacity(overlay, depth)
+│  │  │  输入: overlay:boolean, depth:number
+│  │  │  输出: 字符层透明度:number
+│  │  ├─ getEntityRenderPriority(type)
+│  │  │  输入: type:'环境'|'动物'|'视角'|string
+│  │  │  输出: 基础渲染优先级:number
+│  │  ├─ getRenderZIndex(meta)
+│  │  │  输入: meta:渲染元数据
+│  │  │  输出: 最终 z-index:number
+│  │  ├─ getStackRenderOffset(index, orbitCount, totalSize)
+│  │  │  输入: index:number, orbitCount:number, totalSize:number
+│  │  │  输出: 层叠偏移量 {x:number, y:number}
+│  │  └─ annotateRenderMeta(metas)
+│  │     输入: metas:渲染元数据数组
+│  │     输出: 无返回值；副作用为补齐 renderZIndex、stackKey、stackSize、stackIndex、showStackBadge、renderOffsetX、renderOffsetY，并写入 state.renderGroups
+│
+│  ├─ 面板与地图渲染
+│  │  输入: mapData、state、实体元数据、容器尺寸
+│  │  输出: toolbar DOM、grid/fog 样式、world 实体节点、info panel 内容
+│  │
+│  │  ├─ setInfoPanelHtml(html, isEmpty = false)
+│  │  │  输入: html:string, isEmpty:boolean
+│  │  │  输出: 无返回值；副作用为更新 #map-info-panel 的 HTML 与 empty 状态
+│  │  ├─ showEmptyInfo()
+│  │  │  输入: 无
+│  │  │  输出: 无返回值；副作用为显示默认提示信息
+│  │  ├─ updateToolbar(mapData)
+│  │  │  输入: mapData:object
+│  │  │  输出: 无返回值；副作用为刷新基准层、缩放、视角按钮与菜单，以及状态芯片和搜索建议
+│  │  ├─ updateGrid()
+│  │  │  输入: 无；隐式读取 state、容器尺寸、当前 zoom
+│  │  │  输出: 无返回值；副作用为重算 #map-grid 的 backgroundSize/backgroundPosition
+│  │  ├─ updateFog(mapData)
+│  │  │  输入: mapData:object
+│  │  │  输出: 无返回值；副作用为更新 #map-fog 的径向渐变照明
+│  │  ├─ shouldRenderByDistance(entityX, entityY, centerX, centerY)
+│  │  │  输入: entityX:number, entityY:number, centerX:number, centerY:number
+│  │  │  输出: 是否在距离裁剪范围内:boolean
+│  │  ├─ shouldRenderOnScreen(screenX, screenY, width, height, extra = 120)
+│  │  │  输入: screenX:number, screenY:number, width:number, height:number, extra:number
+│  │  │  输出: 是否在屏幕裁剪范围内:boolean
+│  │  ├─ buildNode(meta)
+│  │  │  输入: meta:渲染元数据
+│  │  │  输出: jQuery 实体节点对象
+│  │  └─ renderMap()
+│  │     输入: 无；隐式读取 mapData、state、容器尺寸
+│  │     输出: 无返回值；副作用为完成 toolbar/grid/fog/world/info 的整轮渲染，并重建 state.renderIndex
+│
+│  ├─ 导航与搜索
+│  │  输入: 搜索关键词、目标 z、目标基准层、目标缩放、目标视角
+│  │  输出: 新中心坐标、新选中层级、搜索建议、搜索定位结果
+│  │
+│  │  ├─ recenterToDefaultForCurrentZ()
+│  │  │  输入: 无；隐式读取当前视角与 selectedZ
+│  │  │  输出: 无返回值；副作用为将中心重置到当前视角默认坐标并重新渲染
+│  │  ├─ switchToZ(newZ, mode = 'default')
+│  │  │  输入: newZ:number, mode:'default'|'mapped'
+│  │  │  输出: 无返回值；副作用为切换当前 z、重算 center，并重新渲染
+│  │  ├─ switchToBaseZ(baseZ, mode = 'default')
+│  │  │  输入: baseZ:number, mode:'default'|'mapped'
+│  │  │  输出: 无返回值；副作用为切换到对应基准层中最接近当前缩放的 z
+│  │  ├─ switchToScaleLevel(scaleLevel, mode = 'default')
+│  │  │  输入: scaleLevel:number, mode:'default'|'mapped'
+│  │  │  输出: 无返回值；副作用为切换当前基准层中的目标缩放级别
+│  │  ├─ switchToView(viewId, mode = 'default')
+│  │  │  输入: viewId:string, mode:'default'|'keep-center'
+│  │  │  输出: 无返回值；副作用为切换视角、必要时重置中心并重新渲染
+│  │  ├─ zoomIn()
+│  │  │  输入: 无；隐式读取 state.zoomIndex、state.selectedZ
+│  │  │  输出: 无返回值；副作用为提高屏幕 zoom 或跨 z 切换到更细粒度层
+│  │  ├─ zoomOut()
+│  │  │  输入: 无；隐式读取 state.zoomIndex、state.selectedZ
+│  │  │  输出: 无返回值；副作用为降低屏幕 zoom 或跨 z 切换到更粗粒度层
+│  │  ├─ parseCoordinateInput(text)
+│  │  │  输入: text:string
+│  │  │  输出: 解析后的坐标对象 {x:number, y:number, z:number|null}|null
+│  │  ├─ buildSearchSuggestions(mapData, keyword)
+│  │  │  输入: mapData:object, keyword:string
+│  │  │  输出: 建议词数组:string[]
+│  │  ├─ hideSearchSuggestions()
+│  │  │  输入: 无
+│  │  │  输出: 无返回值；副作用为关闭搜索建议菜单
+│  │  ├─ refreshSearchSuggestions(keyword = '', shouldOpen = false)
+│  │  │  输入: keyword:string, shouldOpen:boolean
+│  │  │  输出: 无返回值；副作用为刷新并可选打开搜索建议菜单
+│  │  └─ handleSearchSubmit()
+│  │     输入: 无；隐式读取 #map-search-input 当前值
+│  │     输出: 无返回值；副作用为执行坐标定位、图层切换、视角切换或实体搜索，并触发重绘/提示
+│
+│  ├─ 选择与交互
+│  │  输入: entity key、点击位置、双击位置、是否重排 relayout
+│  │  输出: 当前选中实体、层叠穿透顺序、信息面板详情、定位结果
+│  │
+│  │  ├─ applySelection(key, options = {})
+│  │  │  输入: key:string, options:{relayout?:boolean}
+│  │  │  输出: 无返回值；副作用为高亮实体、更新信息面板、可选触发重绘
+│  │  ├─ clearSelection(options = {})
+│  │  │  输入: options:{relayout?:boolean}
+│  │  │  输出: 无返回值；副作用为清空选中态并重置命中循环
+│  │  ├─ resetHitCycle()
+│  │  │  输入: 无
+│  │  │  输出: 无返回值；副作用为清空 lastHitSig 与 lastHitIndex
+│  │  ├─ cycleSelectAtPoint(clientX, clientY)
+│  │  │  输入: clientX:number, clientY:number
+│  │  │  输出: 是否成功命中并切换选中项:boolean
+│  │  └─ locateAtPoint(clientX, clientY)
+│  │     输入: clientX:number, clientY:number
+│  │     输出: 是否成功定位到实体:boolean
+│
+│  └─ 生命周期与事件绑定
+│     输入: DOMReady、窗口 resize、pointer/click/dblclick、按钮点击
+│     输出: 完整的交互绑定与初始化渲染
+│
+│     ├─ bindStaticEvents()
+│     │  输入: 无；隐式绑定全套 DOM 事件
+│     │  输出: 无返回值；副作用为给搜索、切换、缩放、拖拽、单击、多击、窗口 resize 注册事件处理器
+│     └─ init()
+│        输入: 无；隐式等待 Mvu 初始化完成
+│        输出: Promise<void>；副作用为设置最大高度、绑定事件、读取地图数据、初始化 center 与首屏渲染
+│
+├─ DataStructure
+│  输入: initvar 初始值、schema.js 结构约束、地图变量字段约定
+│  输出: 可被 MVU 注册和校验的地图数据结构、默认值模板
+│
+│  ├─ 地图变量顶层结构
+│  │  输入: 原始 stat_data 对象
+│  │  输出: 四大主键 {视角, 基准层, 环境, 动物}
+│  │
+│  │  ├─ 视角结构定义（Schema.视角）
+│  │  │  输入: Record<视角名, {x,y,z,描述,svg}>
+│  │  │  输出: 带默认值和 z 倍数约束的视角记录
+│  │  ├─ 基准层结构定义（Schema.基准层）
+│  │  │  输入: Record<基准z, {层名, 待处理的跨层变化}>
+│  │  │  输出: 带默认层名和跨层变化任务字典的基准层记录
+│  │  ├─ 环境结构定义（Schema.环境）
+│  │  │  输入: Record<z, Record<y, Record<x, {名字,描述,svg,待处理的坐标冲突}>>>
+│  │  │  输出: 三维坐标索引的环境实体网格
+│  │  └─ 动物结构定义（Schema.动物）
+│  │     输入: Record<z, Record<y, Record<x, {名字,描述,svg代码数据}>>>
+│  │     输出: 三维坐标索引的动物实体网格
+│
+│  ├─ 结构注册
+│  │  输入: Zod Schema
+│  │  输出: 已注册到 MVU 的变量结构
+│  │
+│  │  └─ registerMvuSchema(Schema)
+│  │     输入: Schema:ZodObject
+│  │     输出: 无返回值；副作用为把无德地图的变量结构注册到 MVU 运行时
+│
+│  └─ 初始变量模板
+│     输入: initvar 文本、默认字段值
+│     输出: 可直接导入的初始地图变量
+│
+│     ├─ initvar.txt / 视角默认值
+│     │  输入: 默认视角名、x/y/z、描述、svg
+│     │  输出: 一组开局视角默认记录
+│     ├─ initvar.txt / 基准层默认值
+│     │  输入: 默认基准 z、层名
+│     │  输出: 一组开局基准层记录
+│     ├─ initvar.txt / 环境默认值
+│     │  输入: 默认 z/y/x 坐标、名字、描述、svg
+│     │  输出: 两层环境样例网格
+│     └─ initvar.txt / 动物默认值
+│        输入: 默认 z/y/x 坐标、名字、描述、svg代码数据
+│        输出: 一组动物样例网格
+│
+└─ Script
+   输入: 最新聊天楼层、脚本变量、世界书条目、自定义 API、酒馆事件
+   输出: 占位标签补齐结果、二次变量解析 UI、模型列表、连接测试结果、回写后的消息数据
+
+   ├─ MapPlaceHoldImpl 补齐脚本
+   │  输入: 最新消息文本、手动/自动触发信号
+   │  输出: 追加了 <MapPlaceHoldImpl/> 的楼层文本，或保持原样
+   │
+   │  ├─ ensureMapPlaceHoldTagAtEnd(messageText)
+   │  │  输入: messageText:string|null|undefined
+   │  │  输出: 需要写回的新消息文本:string，或无需补齐时返回 null
+   │  └─ appendMapPlaceHoldTagToLatestMessage(options = {})
+   │     输入: options:{manual?:boolean}
+   │     输出: Promise<void>；副作用为读取最新楼层、必要时写回新文本并弹出提示
+
+   └─ 二次变量解析脚本
+      输入: script settings、世界书条目、最新助理回复、自定义 API、酒馆事件
+      输出: 二次解析面板、模型列表、连接测试结果、预览条目列表、回写后的消息变量
+
+      ├─ 设置与运行时状态
+      │  输入: 脚本变量、默认设置、运行时状态对象
+      │  输出: 生效设置、唯一 DOM ID、状态文本、摘要文本、去重哈希
+      │
+      │  ├─ loadSecondaryParserSettings()
+      │  │  输入: 无；隐式读取 script variables.settings
+      │  │  输出: 合并默认值后的 settings 对象
+      │  ├─ saveSecondaryParserSettings(patch)
+      │  │  输入: patch:Partial<settings>
+      │  │  输出: 保存后的完整 settings 对象；副作用为写回脚本变量
+      │  ├─ getSecondaryParserScriptDomId()
+      │  │  输入: 无；隐式读取 getScriptId()/getScriptName()
+      │  │  输出: 当前脚本对应的 DOM ID:string
+      │  ├─ hashText(text)
+      │  │  输入: text:string
+      │  │  输出: 稳定哈希字符串:string
+      │  ├─ setSecondaryParserStatus(message)
+      │  │  输入: message:string
+      │  │  输出: 无返回值；副作用为更新 runtime.last_status 并刷新面板
+      │  ├─ isSecondaryParserGenerationEventSuppressed()
+      │  │  输入: 无；隐式读取 suppress_generation_event_until
+      │  │  输出: 当前是否压制 GENERATION_ENDED 事件:boolean
+      │  └─ truncateText(text, limit = 600)
+      │     输入: text:string, limit:number
+      │     输出: 截断后的文本:string
+
+      ├─ 条目识别与模板渲染
+      │  输入: 世界书条目、关键词设置、目标回复文本、聊天变量
+      │  输出: 条目标识结果、渲染后的提示词文本、标准化目标正文
+      │
+      │  ├─ getEntryLabel(entry)
+      │  │  输入: entry:世界书条目对象
+      │  │  输出: 条目标签:string
+      │  ├─ normalizeKeywords(value)
+      │  │  输入: value:string|string[]|unknown
+      │  │  输出: 关键字数组:string[]
+      │  ├─ matchesKeywordList(text, keywords)
+      │  │  输入: text:string, keywords:string[]
+      │  │  输出: 是否命中任一关键字:boolean
+      │  ├─ isPlotEntry(entry, settings)
+      │  │  输入: entry:条目对象, settings:settings
+      │  │  输出: 是否属于 plot 条目:boolean
+      │  ├─ isUpdateEntry(entry, settings)
+      │  │  输入: entry:条目对象, settings:settings
+      │  │  输出: 是否属于 update 条目:boolean
+      │  ├─ normalizeTemplate(source)
+      │  │  输入: source:string
+      │  │  输出: 兼容 lodash 模板标记后的字符串:string
+      │  ├─ hasLodashTemplateSyntax(source)
+      │  │  输入: source:string
+      │  │  输出: 是否包含模板语法:boolean
+      │  ├─ buildTemplateGetvar(variables)
+      │  │  输入: variables:object
+      │  │  输出: getvar(path, option) 访问函数:function
+      │  ├─ renderPromptTemplate(source, variables)
+      │  │  输入: source:string, variables:object
+      │  │  输出: 渲染后的提示词:string
+      │  ├─ buildTargetReplyContent(targetReply)
+      │  │  输入: targetReply:string
+      │  │  输出: 包裹成 <TargetReply> 的文本:string
+      │  └─ extractTargetReply(message)
+      │     输入: message:string
+      │     输出: 去除 thinking/旧 UpdateVariable/占位标签后的正文:string
+
+      ├─ 世界书收集与提示词装配
+      │  输入: 当前绑定的世界书、settings、目标回复、聊天变量
+      │  输出: 注入条目列表、system prompt 列表、ordered_prompts 数组
+      │
+      │  ├─ collectBoundWorldbookNames()
+      │  │  输入: 无；隐式读取角色卡主/附加世界书、聊天世界书、全局世界书
+      │  │  输出: 去重后的世界书名数组:string[]
+      │  ├─ collectSecondaryPromptEntries(settings)
+      │  │  输入: settings:settings
+      │  │  输出: Promise<promptEntries[]>；副作用为更新 runtime.last_preview
+      │  ├─ buildPromptMessages(entries, settings, targetReply, variables)
+      │  │  输入: entries:promptEntries[], settings:settings, targetReply:string, variables:object
+      │  │  输出: ordered_prompts 数组:Array<string|{role,content}>
+      │  ├─ buildSecondarySystemPrompts(entries, settings, variables)
+      │  │  输入: entries:promptEntries[], settings:settings, variables:object
+      │  │  输出: system prompt 字符串数组:string[]
+      │  └─ getSecondaryParserBuiltinPromptOrder(settings)
+      │     输入: settings:settings
+      │     输出: 过滤后的酒馆内置 prompt 顺序:string[]
+
+      ├─ 面板配置读取与回填
+      │  输入: 面板 DOM、runtime 状态、settings
+      │  输出: 面板字段值、模型筛选结果、面板可见性状态
+      │
+      │  ├─ readPanelSettings()
+      │  │  输入: 无；隐式读取 #mvu-secondary-parser-settings 表单
+      │  │  输出: 当前面板设置对象
+      │  ├─ applySettingsToPanel(settings)
+      │  │  输入: settings:settings
+      │  │  输出: 无返回值；副作用为把 settings 回填到面板控件
+      │  ├─ refreshSecondaryParserPanel()
+      │  │  输入: 无；隐式读取 runtime 与当前面板
+      │  │  输出: 无返回值；副作用为刷新状态、预览、摘录、模型列表显示
+      │  ├─ getFilteredModelItems(query)
+      │  │  输入: query:string
+      │  │  输出: 过滤后的模型名数组:string[]
+      │  ├─ renderModelPicker($panel)
+      │  │  输入: $panel:jQuery
+      │  │  输出: 无返回值；副作用为重新渲染模型列表下拉面板
+      │  ├─ syncModelPickerButton($panel)
+      │  │  输入: $panel:jQuery
+      │  │  输出: 无返回值；副作用为同步“读取列表/关闭列表”按钮文案
+      │  ├─ showModelPicker($panel)
+      │  │  输入: $panel:jQuery
+      │  │  输出: 无返回值；副作用为显示模型选择器
+      │  ├─ hideModelPicker($panel)
+      │  │  输入: $panel:jQuery
+      │  │  输出: 无返回值；副作用为隐藏模型选择器
+      │  └─ syncTavernPresetOptions($panel)
+      │     输入: $panel:jQuery
+      │     输出: 无返回值；副作用为启用/禁用 world_info_before 等相关复选框
+
+      ├─ API URL 与模型列表解析
+      │  输入: API URL、API Key、HTTP 响应、JSON payload
+      │  输出: 标准化 URL、候选 models URL、模型列表、错误说明
+      │
+      │  ├─ sanitizeApiUrlInput(apiurl)
+      │  │  输入: apiurl:string
+      │  │  输出: 清洗后的 URL 文本:string
+      │  ├─ toCanonicalHttpUrl(value)
+      │  │  输入: value:string
+      │  │  输出: 标准化后的 URL:string
+      │  ├─ normalizeOpenAiLikeApiUrl(apiurl)
+      │  │  输入: apiurl:string
+      │  │  输出: 规范到 /chat/completions 的 URL:string
+      │  ├─ buildSecondaryParserCustomApi(settings)
+      │  │  输入: settings:settings
+      │  │  输出: custom_api 配置 {apiurl,key,model,source}
+      │  ├─ normalizeModelList(models)
+      │  │  输入: models:any[]
+      │  │  输出: 去重且清洗后的模型名数组:string[]
+      │  ├─ splitApiUrlParts(apiurl)
+      │  │  输入: apiurl:string
+      │  │  输出: {base:string, search:string}
+      │  ├─ buildModelListUrls(apiurl)
+      │  │  输入: apiurl:string
+      │  │  输出: 可尝试的 /models URL 数组:string[]
+      │  ├─ collectModelArrays(payload, collector, depth = 0)
+      │  │  输入: payload:any, collector:any[][], depth:number
+      │  │  输出: 无返回值；副作用为把 payload 中潜在模型数组收集进 collector
+      │  ├─ extractModelIds(payload)
+      │  │  输入: payload:any
+      │  │  输出: 解析得到的模型 ID 数组:string[]
+      │  ├─ getResponseErrorDetail(response, payload, text)
+      │  │  输入: response:Response, payload:any, text:string
+      │  │  输出: HTTP 错误详情:string
+      │  ├─ getPayloadErrorDetail(payload)
+      │  │  输入: payload:any
+      │  │  输出: payload 中抽取出的错误详情:string
+      │  ├─ buildModelListHeaderCandidates(key)
+      │  │  输入: key:string
+      │  │  输出: 请求头候选数组:Array<{label,headers}>
+      │  ├─ requestModelListFromUrlWithHeaders(url, headers)
+      │  │  输入: url:string, headers:Record<string,string>
+      │  │  输出: Promise<string[]>；返回该 URL 在指定 headers 下解析出的模型列表
+      │  ├─ requestModelListFromUrl(url, key)
+      │  │  输入: url:string, key:string
+      │  │  输出: Promise<string[]>；返回某 URL 经过多种鉴权头尝试后的模型列表
+      │  └─ fetchModelListFromApi(settings)
+      │     输入: settings:settings
+      │     输出: Promise<{url:string, models:string[], via:'builtin'|'http'}>；返回首个成功拿到的模型列表
+
+      ├─ 连接测试与面板动作
+      │  输入: settings、模型列表、自定义 API 响应、面板按钮事件
+      │  输出: 连接测试报告、runtime.last_models、状态提示、预览结果
+      │
+      │  ├─ buildConnectionTestPrompts()
+      │  │  输入: 无
+      │  │  输出: 只要求回复 OK 的 ordered_prompts 数组
+      │  ├─ isModelInList(model, models)
+      │  │  输入: model:string, models:string[]
+      │  │  输出: 模型是否在列表中:boolean
+      │  ├─ testSecondaryParserConnection(settings)
+      │  │  输入: settings:settings
+      │  │  输出: Promise<连接测试结果对象>；可能返回纯模型列表模式或模型生成模式的测试结果
+      │  ├─ mountSecondaryParserPanel()
+      │  │  输入: 无；隐式读取当前脚本 DOM ID 与默认 settings
+      │  │  输出: 无返回值；副作用为向 #extensions_settings2 挂载二次解析面板并绑定其内部事件
+      │  ├─ secondaryParserLoadModels()
+      │  │  输入: 无；隐式读取当前面板 settings
+      │  │  输出: Promise<void>；副作用为加载模型列表、刷新面板并更新 runtime.last_models
+      │  ├─ secondaryParserTestConnection()
+      │  │  输入: 无；隐式读取当前面板 settings
+      │  │  输出: Promise<连接测试结果|null>；副作用为更新状态文本、模型列表与提示信息
+      │  └─ secondaryParserPreviewEntries()
+      │     输入: 无；隐式读取当前面板 settings
+      │     输出: Promise<void>；副作用为预览将要注入的世界书条目并更新状态/提示
+
+      ├─ 二次解析执行链
+      │  输入: settings、最新助理楼层、目标正文、世界书条目、聊天变量
+      │  输出: generateRaw 配置、二次解析文本、回写后的最新楼层数据
+      │
+      │  ├─ buildGenerateRawConfig(settings, orderedPrompts)
+      │  │  输入: settings:settings, orderedPrompts:array
+      │  │  输出: generateRaw 配置对象
+      │  └─ runSecondaryVariableParse({ manual, reason })
+      │     输入: {manual:boolean, reason:string}
+      │     输出: Promise<string|null>；成功时返回生成文本，并副作用回写最新楼层 data、更新 runtime.last_result_excerpt / last_handled_key / running
+
+      └─ 生命周期与调试暴露
+         输入: 脚本按钮点击、酒馆 GENERATION_ENDED / VARIABLE_UPDATE_ENDED 事件、window 调试调用
+         输出: 自动运行、手动触发、旧按钮清理、调试 API
+
+         ├─ bindSecondaryParserButtons()
+         │  输入: 无
+         │  输出: 无返回值；副作用为创建“运行二次变量解析 / 预览二次解析条目”按钮并绑定事件
+         ├─ removeLegacySecondaryParserButtons()
+         │  输入: 无
+         │  输出: 无返回值；副作用为删除旧的“获取二次解析模型”按钮
+         ├─ bindSecondaryParserLifecycle()
+         │  输入: 无；隐式绑定酒馆生成结束与 MVU 变量更新结束事件
+         │  输出: 无返回值；副作用为实现“正文结束 -> 等待变量更新 -> 自动二次解析”的联动
+         └─ exposeSecondaryParserDebugApi()
+            输入: 无
+            输出: 无返回值；副作用为在 window.MvuSecondaryParser 暴露 getSettings/setSettings/previewEntries/loadModels/testConnection/runNow/getRuntime 调试接口

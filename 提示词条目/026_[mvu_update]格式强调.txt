@@ -1,0 +1,4 @@
+---
+变量输出格式强调:
+  rule: The following must be inserted at the end of repely, it cannot be omitted
+  <MapPlaceHolderImpl/>

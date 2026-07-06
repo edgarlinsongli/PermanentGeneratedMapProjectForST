@@ -1,0 +1,2058 @@
+﻿
+<head>
+  <style>
+    .map-shell {
+      font-family: "Consolas", "Monaco", monospace;
+      color: #fff;
+    }
+.map-collapsible {
+  overflow: hidden;
+  transition: max-height 0.22s ease, opacity 0.22s ease, padding 0.22s ease;
+  max-height: 2000px;
+  opacity: 1;
+}
+
+.map-collapsible.collapsed {
+  max-height: 0;
+  opacity: 0;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+    .map-toolbar {
+      background: #333;
+      padding: 8px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      position: relative;
+      flex-wrap: wrap;
+    }
+
+    .map-toolbar-left,
+    .map-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .map-search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .search-suggest-wrap {
+      position: relative;
+    }
+
+    .map-search {
+      width: min(216px, 30vw);
+      height: 32px;
+      background: #1e1e1e;
+      border: 1px solid #555;
+      color: #fff;
+      border-radius: 6px;
+      padding: 0 10px;
+      outline: none;
+      font-size: 12px;
+    }
+
+    .map-search:focus {
+      border-color: #8ab4f8;
+      box-shadow: 0 0 0 2px rgba(138, 180, 248, 0.18);
+    }
+
+    .map-btn {
+      background: #555;
+      border: none;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+      height: 32px;
+    }
+
+    .map-btn:hover {
+      background: #666;
+    }
+
+    .layer-switch-wrap {
+      position: relative;
+    }
+
+    .layer-switch-btn {
+      min-width: 190px;
+      text-align: left;
+    }
+
+    .base-switch-btn,
+    .scale-switch-btn {
+      text-align: left;
+    }
+
+    .base-switch-btn {
+      min-width: 170px;
+    }
+
+    .scale-switch-btn {
+      min-width: 46px;
+      text-align: left;
+    }
+
+    .view-switch-btn {
+      min-width: 92px;
+      text-align: left;
+    }
+
+    .layer-switch-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 260px;
+      max-height: 260px;
+      overflow: auto;
+      background: rgba(20, 20, 20, 0.96);
+      border: 1px solid #444;
+      border-radius: 8px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+      z-index: 300;
+      padding: 6px;
+    }
+
+    .base-switch-wrap .layer-switch-menu {
+      left: 0;
+      right: auto;
+    }
+
+    .scale-switch-wrap .layer-switch-menu {
+      min-width: 46px;
+      max-width: 62px;
+    }
+
+    .scale-switch-wrap .layer-switch-item {
+      white-space: nowrap;
+      text-align: center;
+      padding: 8px 6px;
+    }
+
+    .view-switch-wrap .layer-switch-menu {
+      left: 0;
+      right: auto;
+      min-width: 180px;
+    }
+
+    .search-suggest-menu {
+      left: 0;
+      right: auto;
+      min-width: 100%;
+      max-height: 168px;
+      z-index: 320;
+    }
+
+    .search-suggest-menu .layer-switch-item {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .layer-switch-menu.open {
+      display: block;
+    }
+
+    .layer-switch-item {
+      display: block;
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #fff;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .layer-switch-item:hover {
+      background: rgba(255,255,255,0.08);
+    }
+
+    .layer-switch-item.active {
+      background: rgba(138, 180, 248, 0.18);
+      color: #8ab4f8;
+    }
+
+    .map-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: var(--map-max-height, 70vh);
+      overflow: hidden;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+      user-select: none;
+      touch-action: none;
+      cursor: grab;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 38%),
+        radial-gradient(circle at 78% 74%, rgba(112, 84, 48, 0.16) 0%, rgba(112, 84, 48, 0) 42%),
+        repeating-linear-gradient(42deg, rgba(126, 96, 58, 0.06) 0 3px, rgba(255, 255, 255, 0.04) 3px 6px),
+        linear-gradient(180deg, #ead8b2 0%, #dcc59b 46%, #c9ad7f 100%);
+    }
+
+    .map-container.dragging {
+      cursor: grabbing;
+    }
+
+    /* 网格：跟随中心平移 + 随缩放变化 */
+    .map-grid {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.75;
+      background-image:
+        linear-gradient(rgba(97, 74, 43, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(97, 74, 43, 0.16) 1px, transparent 1px),
+        linear-gradient(rgba(145, 111, 67, 0.20) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(145, 111, 67, 0.20) 1px, transparent 1px);
+      background-repeat: repeat;
+    }
+
+    .map-world {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    .map-fog {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 0%, rgba(5, 4, 3, 0.90) 100%);
+      transition: background 0.14s linear;
+    }
+
+    .entity-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+      pointer-events: auto;
+      z-index: 4;
+    }
+
+    .entity-node.current-layer:hover {
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .entity-node.active {
+      z-index: 30;
+      filter: drop-shadow(0 0 4px #fff);
+    }
+
+    /* 同层组更高缩放等级的投影 */
+    .entity-node.overlay {
+      opacity: 1;
+      z-index: 3;
+      filter: none;
+    }
+
+    .svg-container {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .svg-container svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .entity-char {
+      font-weight: bold;
+      z-index: 2;
+      text-shadow:
+        1px 1px 2px black,
+        -1px -1px 2px black,
+        1px -1px 2px black,
+        -1px 1px 2px black;
+      opacity: 1;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .entity-stack-badge {
+      position: absolute;
+      right: -8px;
+      bottom: -8px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: rgba(255, 215, 0, 0.92);
+      color: #111;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 18px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .map-zoom-controls {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .map-zoom-btn,
+    .map-zoom-label {
+      width: 42px;
+      height: 32px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(2px);
+    }
+
+    .map-zoom-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .map-zoom-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .map-status-chip {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 120;
+      background: rgba(0, 0, 0, 0.68);
+      color: #ddd;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 11px;
+      backdrop-filter: blur(2px);
+      white-space: nowrap;
+    }
+
+    .info-panel {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.82);
+      border: 1px solid #444;
+      border-left: 3px solid #ffd700;
+      padding: 8px 12px;
+      border-radius: 0 4px 4px 0;
+      z-index: 140;
+      color: #eee;
+      font-size: 12px;
+      line-height: 1.5;
+      backdrop-filter: blur(2px);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
+      transition: opacity 0.2s;
+    }
+
+    .info-panel.empty {
+      opacity: 0.7;
+    }
+
+    .info-title {
+      color: #ffd700;
+      font-weight: bold;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      padding-bottom: 2px;
+      margin-bottom: 2px;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+    }
+
+    .info-label {
+      color: #aaa;
+    }
+
+    .info-desc {
+      color: #ccc;
+      font-style: italic;
+      margin-top: 2px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .info-layout {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .info-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .info-preview {
+      width: 104px;
+      min-width: 104px;
+      height: 104px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background:
+        radial-gradient(circle at center, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 48%, rgba(0,0,0,0.24) 100%),
+        rgba(15, 15, 15, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: inset 0 0 18px rgba(255,255,255,0.05);
+    }
+
+    .info-preview svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    @media (max-width: 640px) {
+      .info-layout {
+        gap: 8px;
+      }
+
+      .info-preview {
+        width: 88px;
+        min-width: 88px;
+        height: 88px;
+      }
+    }
+  </style>
+
+  <script type="module">
+    const MAP_UI_STATE_KEY = '__spacetimeMapState__';
+    const ZOOM_LEVELS = [0.4, 0.7, 1, 2, 4];
+
+    const BASE_UNIT = 42;
+    const RENDER_DISTANCE_LIMIT = 200;
+    const MAX_SCALE_LEVEL = 9;
+    const MAX_OVERLAY_DEPTH = 3;
+    const SCALE_LABELS = [
+      'x1',
+      'x10',
+      'x100',
+      'x1k',
+      'x10k',
+      'x100k',
+      'x1m',
+      'x10m',
+      'x100m',
+      'x1b'
+    ];
+
+    // overlay scale for z+n projection into current z
+    function getOverlayScaleByDepth(depth) {
+      return 10 ** Math.max(1, Number(depth) || 1);
+    }
+
+    // click-through advances one layer per click and resets on other target/blank
+    function getState() {
+      if (!window[MAP_UI_STATE_KEY]) {
+        window[MAP_UI_STATE_KEY] = {
+          selectedZ: null,
+          zoomIndex: 2,
+          centerX: 0,
+          centerY: 0,
+          collapsed: false,
+          dragging: false,
+          didDrag: false,
+          dragStartX: 0,
+          dragStartY: 0,
+          dragOriginCenterX: 0,
+          dragOriginCenterY: 0,
+
+          selectedEntityKey: null,
+          selectedViewId: null,
+
+          // click-through state
+          lastHitSig: '',
+          lastHitIndex: 0,
+
+          // render index: key -> meta
+          renderIndex: new Map(),
+          renderGroups: new Map()
+        };
+      }
+      return window[MAP_UI_STATE_KEY];
+    }
+
+    function safeMod(n, m) {
+      return ((Number(n) % m) + m) % m;
+    }
+
+    function getScaleLevel(z) {
+      return safeMod(z, 10);
+    }
+
+    function getZGroupBase(z) {
+      const zValue = Number(z);
+      return zValue - getScaleLevel(zValue);
+    }
+
+    function getBaseByZ(z) {
+      return 10 ** getScaleLevel(z);
+    }
+
+    function getScaleLabel(z) {
+      const scaleLevel = getScaleLevel(z);
+      return SCALE_LABELS[scaleLevel] || `x1e${scaleLevel}`;
+    }
+
+    function getMapData() {
+      const allVariables = _.get(getAllVariables(), 'stat_data', null);
+      return _.isPlainObject(allVariables) ? allVariables : null;
+    }
+
+    function isViewpointCandidate(candidate) {
+      if (!_.isPlainObject(candidate) || Array.isArray(candidate)) return false;
+
+      const hasNumericField = ['x', 'y', 'z'].some(key => Number.isFinite(Number(_.get(candidate, key))));
+      const hasTextField = ['描述', 'svg'].some(key => {
+        const value = _.get(candidate, key);
+        return _.isString(value) && value.trim().length > 0;
+      });
+
+      return hasNumericField || hasTextField;
+    }
+
+    function getViewList(mapData) {
+      const viewRoot = _.get(mapData, '视角', {});
+      if (!_.isPlainObject(viewRoot)) return null;
+
+      const filteredViews = {};
+      Object.keys(viewRoot).forEach(viewId => {
+        const viewValue = _.get(viewRoot, viewId);
+        if (!isViewpointCandidate(viewValue)) return;
+        filteredViews[viewId] = viewValue;
+      });
+
+      return Object.keys(filteredViews).length ? filteredViews : null;
+    }
+
+    function getAvailableViewIds(mapData) {
+      const viewList = getViewList(mapData);
+      if (!viewList) return [];
+      return Object.keys(viewList);
+    }
+
+    function getSelectedViewId(mapData) {
+      const state = getState();
+      const viewList = getViewList(mapData);
+      if (!viewList) return null;
+
+      const viewIds = Object.keys(viewList);
+      if (!viewIds.length) return null;
+
+      const rememberedViewId = _.isString(state.selectedViewId) ? state.selectedViewId.trim() : '';
+      if (rememberedViewId && _.has(viewList, rememberedViewId)) {
+        return rememberedViewId;
+      }
+
+      state.selectedViewId = viewIds[0];
+      return state.selectedViewId;
+    }
+
+    function getViewDisplayName(mapData, viewId) {
+      const normalizedId = _.isString(viewId) ? viewId.trim() : '';
+      const viewList = getViewList(mapData);
+      if (viewList && normalizedId && _.has(viewList, normalizedId)) {
+        const viewName = _.get(viewList, [normalizedId, '名字']);
+        if (_.isString(viewName) && viewName.trim()) return viewName.trim();
+        return normalizedId;
+      }
+      return normalizedId || '默认视角';
+    }
+
+    function getActiveView(mapData) {
+      const viewList = getViewList(mapData);
+      if (!viewList) return {};
+
+      const selectedViewId = getSelectedViewId(mapData);
+      const currentView = selectedViewId ? _.get(viewList, selectedViewId) : null;
+      if (_.isPlainObject(currentView)) return currentView;
+
+      const firstViewId = Object.keys(viewList)[0];
+      const firstView = firstViewId ? _.get(viewList, firstViewId) : null;
+      return _.isPlainObject(firstView) ? firstView : {};
+    }
+
+    function getAvailableZList(mapData) {
+      const environmentEntities = _.get(mapData, '环境', {});
+      return Object.keys(environmentEntities || {})
+        .map(z => Number(z))
+        .filter(z => Number.isFinite(z))
+        .map(z => Math.trunc(z))
+        .filter((z, index, arr) => arr.indexOf(z) === index)
+        .sort((a, b) => a - b);
+    }
+
+    function getAvailableBaseZList(mapData) {
+      const zList = getAvailableZList(mapData);
+      return zList
+        .map(z => getZGroupBase(z))
+        .filter((z, index, arr) => arr.indexOf(z) === index)
+        .sort((a, b) => a - b);
+    }
+
+    function getAvailableScaleLevelsForBase(mapData, baseZ) {
+      const targetBase = Number(baseZ);
+      if (!Number.isFinite(targetBase)) return [];
+      return getAvailableZList(mapData)
+        .filter(z => getZGroupBase(z) === targetBase)
+        .map(z => getScaleLevel(z))
+        .filter((scale, index, arr) => arr.indexOf(scale) === index)
+        .sort((a, b) => a - b);
+    }
+
+    function pickClosestScale(availableScales, targetScale) {
+      if (!availableScales.length) return null;
+      const target = Number(targetScale);
+      if (!Number.isFinite(target)) return availableScales[0];
+      if (availableScales.includes(target)) return target;
+      const sorted = [...availableScales].sort((a, b) => {
+        const da = Math.abs(a - target);
+        const db = Math.abs(b - target);
+        if (da !== db) return da - db;
+        return a - b;
+      });
+      return sorted[0];
+    }
+
+    function getBaselineLayerName(mapData, z) {
+      const zValue = Number(z);
+      const baseZ = getZGroupBase(zValue);
+
+      const baseLayer = _.get(mapData, ['基准层', String(baseZ), '层名']);
+      if (_.isString(baseLayer) && baseLayer.trim()) return baseLayer.trim();
+
+      const exactLayer = _.get(mapData, ['基准层', String(zValue), '层名']);
+      if (_.isString(exactLayer) && exactLayer.trim()) return exactLayer.trim();
+      return '';
+    }
+
+    function getBaseSelectorLabel(rawName, baseZ) {
+      if (_.isString(rawName) && rawName.trim()) {
+        const trimmed = rawName.trim();
+        const stripped = trimmed.replace(/基准层$/u, '').trim();
+        if (stripped) return stripped;
+        return trimmed;
+      }
+      return `z${Number(baseZ)}`;
+    }
+
+    function getOverlayVisualScale(depth) {
+      return getOverlayScaleByDepth(depth);
+    }
+
+    function getCharOpacity(overlay, depth) {
+      if (!overlay) return 1;
+      const overlayDepth = Math.max(1, Number(depth) || 1);
+      if (overlayDepth === 1) return 0.15;
+      if (overlayDepth === 2) return 0.01;
+      return 0;
+    }
+
+    function getLayerName(mapData, z) {
+      const zValue = Number(z);
+      const baseZ = getZGroupBase(zValue);
+      const layerName = getBaselineLayerName(mapData, zValue) || `基准层 ${baseZ}`;
+      const scaleLevel = getScaleLevel(zValue);
+      const scaleLabel = getScaleLabel(zValue);
+      return `${layerName} + 缩放${scaleLevel}（${scaleLabel}）`;
+    }
+
+    function getDefaultCenter(view, z) {
+      const viewX = Number(_.get(view, 'x', 0));
+      const viewY = Number(_.get(view, 'y', 0));
+      const base = getBaseByZ(z);
+      return {
+        x: Math.floor(viewX / base),
+        y: Math.floor(viewY / base)
+      };
+    }
+
+    function getCurrentZoom() {
+      return ZOOM_LEVELS[getState().zoomIndex];
+    }
+
+    function getHostViewportHeight() {
+      try {
+        const topHeight = Number(window.top?.innerHeight);
+        if (Number.isFinite(topHeight) && topHeight > 0) return topHeight;
+      } catch (_err) {
+        // ignore cross-origin access issues and fall back to current window
+      }
+      const localHeight = Number(window.innerHeight);
+      return Number.isFinite(localHeight) && localHeight > 0 ? localHeight : 0;
+    }
+
+    function syncMapMaxHeight() {
+      const hostHeight = getHostViewportHeight();
+      if (!hostHeight) return;
+      const maxHeightPx = Math.max(220, Math.floor(hostHeight * 0.7));
+      document.documentElement.style.setProperty('--map-max-height', `${maxHeightPx}px`);
+    }
+
+    function ensureStateWithMap(mapData) {
+      const state = getState();
+      const zList = getAvailableZList(mapData);
+      const view = getActiveView(mapData);
+      const viewZ = Number(_.get(view, 'z', 0));
+      const normalizedViewZ = Number.isFinite(viewZ) ? Math.trunc(viewZ) : 0;
+
+      if (!zList.length) {
+        state.selectedZ = Number.isFinite(Number(state.selectedZ))
+          ? Math.trunc(Number(state.selectedZ))
+          : normalizedViewZ;
+      } else if (state.selectedZ === null || !zList.includes(Number(state.selectedZ))) {
+        if (zList.includes(normalizedViewZ)) {
+          state.selectedZ = normalizedViewZ;
+        } else {
+          const baseList = getAvailableBaseZList(mapData);
+          const preferredBase = baseList.includes(getZGroupBase(normalizedViewZ))
+            ? getZGroupBase(normalizedViewZ)
+            : baseList[0];
+          const scales = getAvailableScaleLevelsForBase(mapData, preferredBase);
+          const preferredScale = pickClosestScale(scales, getScaleLevel(normalizedViewZ));
+          state.selectedZ = Number(preferredBase) + Number(preferredScale ?? 0);
+        }
+      }
+
+      state.selectedZ = Number.isFinite(Number(state.selectedZ)) ? Math.trunc(Number(state.selectedZ)) : 0;
+
+      if (!Number.isFinite(state.centerX) || !Number.isFinite(state.centerY)) {
+        const pos = getDefaultCenter(view, state.selectedZ);
+        state.centerX = pos.x;
+        state.centerY = pos.y;
+      }
+    }
+
+    function getEntitiesForZ(mapData, z) {
+      const entities = [];
+      const zKey = String(z);
+      const selectedViewId = getSelectedViewId(mapData);
+      const viewList = getViewList(mapData);
+      const environmentLayer = _.get(mapData, ['环境', zKey], {});
+      const animalLayer = _.get(mapData, ['动物', zKey], {});
+
+      if (viewList) {
+        Object.keys(viewList).forEach(viewId => {
+          const view = _.get(viewList, viewId);
+          if (!_.isPlainObject(view)) return;
+          if (Number(_.get(view, 'z')) !== Number(z)) return;
+          entities.push({
+            key: `view:${z}:${viewId}`,
+            type: '视角',
+            x: Number(_.get(view, 'x', 0)),
+            y: Number(_.get(view, 'y', 0)),
+            z: Number(z),
+            data: {
+              ...view,
+              _视角ID: viewId,
+              _是否当前视角: viewId === selectedViewId,
+              名字: getViewDisplayName(mapData, viewId),
+            }
+          });
+        });
+      }
+
+      _.each(environmentLayer, (xGroup, y) => {
+        _.each(xGroup, (entityData, x) => {
+          entities.push({
+            key: `environment:${z}:${x}:${y}:${_.get(entityData, '名字', '未知')}`,
+            type: '环境',
+            x: Number(x),
+            y: Number(y),
+            z: Number(z),
+            data: entityData
+          });
+        });
+      });
+
+      _.each(animalLayer, (xGroup, y) => {
+        if (!_.isPlainObject(xGroup)) return;
+        _.each(xGroup, (entityData, x) => {
+          entities.push({
+            key: `animal:${z}:${x}:${y}:${_.get(entityData, '名字', '未知')}`,
+            type: '动物',
+            x: Number(x),
+            y: Number(y),
+            z: Number(z),
+            data: entityData
+          });
+        });
+      });
+
+      return entities;
+    }
+
+    function mapPointBetweenAdjacentZ(x, y, fromZ, toZ) {
+      const dz = Number(toZ) - Number(fromZ);
+
+      if (dz === 1) {
+        return { x: Math.floor(Number(x) / 10), y: Math.floor(Number(y) / 10) };
+      }
+      if (dz === -1) {
+        return { x: Number(x) * 10, y: Number(y) * 10 };
+      }
+
+      let nx = Number(x);
+      let ny = Number(y);
+      if (dz > 0) {
+        for (let i = 0; i < dz; i++) { nx = Math.floor(nx / 10); ny = Math.floor(ny / 10); }
+      } else if (dz < 0) {
+        for (let i = 0; i < Math.abs(dz); i++) { nx = nx * 10; ny = ny * 10; }
+      }
+      return { x: nx, y: ny };
+    }
+
+    function setInfoPanelHtml(html, isEmpty = false) {
+      $('#map-info-panel')
+        .toggleClass('empty', !!isEmpty)
+        .html(html);
+    }
+
+    function showEmptyInfo() {
+      setInfoPanelHtml(`
+        <div class="info-title">无目标</div>
+        <div class="info-desc">单击重叠实体可循环切换，当前选中项会回到坐标中心；点空白重置；双击实体可定位。缩放跨层只在当前层组内按 0 到 9 级封顶切换。</div>
+      `, true);
+    }
+
+    function updateToolbar(mapData) {
+      const state = getState();
+      const baseList = getAvailableBaseZList(mapData);
+      const selectedZ = Number(state.selectedZ);
+      const selectedBaseZ = getZGroupBase(selectedZ);
+      const scaleList = getAvailableScaleLevelsForBase(mapData, selectedBaseZ);
+      const viewIds = getAvailableViewIds(mapData);
+      const selectedViewId = getSelectedViewId(mapData);
+
+      const baseLabel = getBaseSelectorLabel(getBaselineLayerName(mapData, selectedBaseZ), selectedBaseZ);
+      const scaleLabel = getScaleLabel(selectedZ);
+      const selectedViewName = getViewDisplayName(mapData, selectedViewId);
+      $('#base-switch-btn').text(baseLabel);
+      $('#scale-switch-btn').text(scaleLabel);
+      $('#view-switch-btn').text(`视角:${selectedViewName}`);
+
+      const baseMenuHtml = baseList.map(baseZ => {
+        const baseName = _.escape(getBaseSelectorLabel(getBaselineLayerName(mapData, baseZ), baseZ));
+        const activeClass = Number(baseZ) === selectedBaseZ ? 'active' : '';
+        return `
+          <button class="layer-switch-item base-switch-item ${activeClass}" data-base-z="${baseZ}">
+            ${baseName}
+          </button>
+        `;
+      }).join('');
+
+      const scaleMenuHtml = scaleList.map(scale => {
+        const z = Number(selectedBaseZ) + Number(scale);
+        const scaleText = _.escape(getScaleLabel(z));
+        const activeClass = Number(z) === selectedZ ? 'active' : '';
+        return `
+          <button class="layer-switch-item scale-switch-item ${activeClass}" data-scale="${scale}">
+            ${scaleText}
+          </button>
+        `;
+      }).join('');
+
+      const viewMenuHtml = viewIds.map(viewId => {
+        const encodedId = encodeURIComponent(viewId);
+        const viewName = _.escape(getViewDisplayName(mapData, viewId));
+        const activeClass = viewId === selectedViewId ? 'active' : '';
+        return `
+          <button class="layer-switch-item view-switch-item ${activeClass}" data-view-id="${encodedId}">
+            ${viewName}
+          </button>
+        `;
+      }).join('');
+
+      $('#base-switch-menu').html(baseMenuHtml || '<div class="layer-switch-item">无可用基准层</div>');
+      $('#scale-switch-menu').html(scaleMenuHtml || '<div class="layer-switch-item">当前基准层无可用缩放等级</div>');
+      $('#view-switch-menu').html(viewMenuHtml || '<div class="layer-switch-item">无可用视角</div>');
+      $('#zoom-level-label').text(`${getCurrentZoom()}x`);
+      $('#map-status-chip').text(`中心: (${state.centerX}, ${state.centerY})`);
+      refreshSearchSuggestions($('#map-search-input').val() || '');
+    }
+
+    function updateGrid() {
+      const zoom = getCurrentZoom();
+      const step = BASE_UNIT * zoom;
+      const $container = $('#map-render-container');
+      const w = $container.width();
+      const h = $container.height();
+      const state = getState();
+
+      const offsetX = ((w / 2) - (state.centerX * step)) % step;
+      const offsetY = ((h / 2) + (state.centerY * step)) % step;
+
+      $('#map-grid').css({
+        backgroundSize: `${step}px ${step}px, ${step}px ${step}px, ${step * 5}px ${step * 5}px, ${step * 5}px ${step * 5}px`,
+        backgroundPosition: `${offsetX}px ${offsetY}px, ${offsetX}px ${offsetY}px, ${offsetX}px ${offsetY}px, ${offsetX}px ${offsetY}px`
+      });
+    }
+
+    function updateFog(mapData) {
+      const state = getState();
+      const $fog = $('#map-fog');
+      if (!$fog.length) return;
+
+      const view = getActiveView(mapData);
+      const viewX = Number(_.get(view, 'x'));
+      const viewY = Number(_.get(view, 'y'));
+      const viewZ = Number(_.get(view, 'z'));
+      const selectedZ = Number(state.selectedZ);
+
+      if (!Number.isFinite(viewX) || !Number.isFinite(viewY) || !Number.isFinite(viewZ) || !Number.isFinite(selectedZ)) {
+        $fog.css({
+          background: 'radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 0%, rgba(5, 4, 3, 0.90) 100%)'
+        });
+        return;
+      }
+
+      const mappedView = mapPointBetweenAdjacentZ(viewX, viewY, viewZ, selectedZ);
+      const zoom = getCurrentZoom();
+      const $container = $('#map-render-container');
+      const width = $container.width();
+      const height = $container.height();
+
+      const screenX = (width / 2) + ((Number(mappedView.x) - Number(state.centerX)) * BASE_UNIT * zoom);
+      const screenY = (height / 2) - ((Number(mappedView.y) - Number(state.centerY)) * BASE_UNIT * zoom);
+      const scaleDelta = getScaleLevel(selectedZ) - getScaleLevel(viewZ);
+      // z+1 => 10%, z+2 => 1%; inverse when moving to more detailed z
+      const scaleCompensation = 10 ** (-scaleDelta);
+      const fogRadiusRaw = BASE_UNIT * zoom * 20 * scaleCompensation;
+      const lightRadius = Math.min(fogRadiusRaw, Math.max(width, height) * 2.2);
+
+      if (!Number.isFinite(lightRadius) || lightRadius < 0.0000001) {
+        $fog.css({ background: 'rgba(5, 4, 3, 0.90)' });
+        return;
+      }
+
+      const midRadius = Math.round(lightRadius * 1.35);
+      const outerRadius = Math.round(lightRadius * 1.95);
+
+      $fog.css({
+        background: `radial-gradient(circle at ${screenX}px ${screenY}px,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) ${Math.round(lightRadius)}px,
+          rgba(22, 17, 12, 0.48) ${midRadius}px,
+          rgba(12, 9, 7, 0.72) ${outerRadius}px,
+          rgba(5, 4, 3, 0.90) 100%)`
+      });
+    }
+
+    function shouldRenderByDistance(entityX, entityY, centerX, centerY) {
+      return Math.abs(Number(entityX) - centerX) <= RENDER_DISTANCE_LIMIT &&
+             Math.abs(Number(entityY) - centerY) <= RENDER_DISTANCE_LIMIT;
+    }
+
+    function shouldRenderOnScreen(screenX, screenY, width, height, extra = 120) {
+      return screenX >= -extra && screenX <= width + extra &&
+             screenY >= -extra && screenY <= height + extra;
+    }
+
+    function getEntityRenderPriority(type) {
+      if (type === '环境') return 1;
+      if (type === '动物') return 2;
+      if (type === '视角') return 3;
+      return 0;
+    }
+
+    function getRenderZIndex(meta) {
+      const typePriority = getEntityRenderPriority(meta.baseType);
+      if (meta.overlay) {
+        return ((MAX_SCALE_LEVEL - Number(meta.overlayDepth) + 1) * 10) + typePriority;
+      }
+      return ((MAX_SCALE_LEVEL + 2) * 10) + typePriority;
+    }
+
+    function getStackRenderOffset(index, orbitCount, totalSize) {
+      if (orbitCount <= 0) {
+        return { x: 0, y: 0 };
+      }
+
+      const zoom = getCurrentZoom();
+      const baseRadius = BASE_UNIT * zoom * 0.18;
+      const growthRadius = BASE_UNIT * zoom * Math.min(Math.max(0, Number(totalSize || orbitCount) - 2) * 0.02, 0.08);
+      const ringGap = BASE_UNIT * zoom * 0.08;
+      const ringIndex = Math.floor(index / 6);
+      const ringStart = ringIndex * 6;
+      const ringCount = Math.min(orbitCount - ringStart, 6);
+      const radius = baseRadius + growthRadius + (ringIndex * ringGap);
+      const angle = (-Math.PI / 2) + ((Math.PI * 2 * (index - ringStart)) / Math.max(1, ringCount));
+
+      return {
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius,
+      };
+    }
+
+    function annotateRenderMeta(metas) {
+      const state = getState();
+      const stackMap = new Map();
+      const renderGroups = new Map();
+
+      metas.forEach(meta => {
+        meta.renderZIndex = getRenderZIndex(meta);
+        meta.stackKey = '';
+        meta.stackSize = 1;
+        meta.stackIndex = 1;
+        meta.showStackBadge = false;
+        meta.renderOffsetX = 0;
+        meta.renderOffsetY = 0;
+
+        // Only entities native to the current layer participate in stack spreading.
+        if (meta.overlay) return;
+
+        const stackKey = `${meta.zDisplayed}:${meta.x}:${meta.y}`;
+        meta.stackKey = stackKey;
+        if (!stackMap.has(stackKey)) stackMap.set(stackKey, []);
+        stackMap.get(stackKey).push(meta);
+      });
+
+      stackMap.forEach((group, stackKey) => {
+        const stableGroup = [...group].sort((a, b) => {
+          if (a.renderZIndex !== b.renderZIndex) return b.renderZIndex - a.renderZIndex;
+          return String(b.key).localeCompare(String(a.key));
+        });
+
+        renderGroups.set(stackKey, stableGroup.map(meta => meta.key));
+
+        if (stableGroup.length <= 1) {
+          return;
+        }
+
+        const selectedIndex = stableGroup.findIndex(meta => meta.key === state.selectedEntityKey);
+        const badgeKey = selectedIndex >= 0 ? stableGroup[selectedIndex].key : stableGroup[0]?.key;
+        const orbitGroup = selectedIndex >= 0
+          ? stableGroup.filter(meta => meta.key !== state.selectedEntityKey)
+          : stableGroup;
+
+        stableGroup.forEach((meta, index) => {
+          meta.stackSize = stableGroup.length;
+          meta.stackIndex = index + 1;
+          meta.showStackBadge = stableGroup.length > 1 && meta.key === badgeKey;
+          meta.renderOffsetX = 0;
+          meta.renderOffsetY = 0;
+        });
+
+        if (selectedIndex >= 0) {
+          const selectedMeta = stableGroup[selectedIndex];
+          selectedMeta.renderOffsetX = 0;
+          selectedMeta.renderOffsetY = 0;
+        }
+
+        orbitGroup.forEach((meta, index) => {
+          const offset = getStackRenderOffset(index, orbitGroup.length, stableGroup.length);
+          meta.renderOffsetX = offset.x;
+          meta.renderOffsetY = offset.y;
+        });
+      });
+
+      state.renderGroups = renderGroups;
+    }
+
+    function buildNode(meta) {
+      const { key, overlay } = meta;
+
+      const zoom = getCurrentZoom();
+      const visualScale = overlay ? getOverlayVisualScale(meta.overlayDepth) : 1;
+      const size = 40 * zoom * visualScale;
+      const fontSize = 16 * zoom * visualScale;
+      const charOpacity = getCharOpacity(overlay, meta.overlayDepth);
+
+      const name = _.get(meta, 'data.名字', '未知');
+      const firstChar = String(name || '未').charAt(0);
+      const svgCode = _.get(meta, 'data.svg', _.get(meta, 'data.svg代码数据', '<svg></svg>'));
+      const color = _.get(meta, 'data.颜色', meta.baseType === '视角' ? '#ffeb3b' : '#ffffff');
+
+      const $node = $('<div>')
+        .addClass('entity-node')
+        .toggleClass('current-layer', !overlay)
+        .toggleClass('overlay', !!overlay)
+        .attr('data-entity-key', key)
+        .css({
+          left: `${meta.screenX + Number(meta.renderOffsetX || 0)}px`,
+          top: `${meta.screenY + Number(meta.renderOffsetY || 0)}px`,
+          zIndex: Number(meta.renderZIndex) || 1
+        });
+
+      const $svgContainer = $('<div>')
+        .addClass('svg-container')
+        .css({ width: `${size}px`, height: `${size}px` })
+        .html(svgCode);
+
+      const $char = $('<div>')
+        .addClass('entity-char')
+        .text(firstChar)
+        .css({ color, fontSize: `${fontSize}px`, opacity: charOpacity });
+
+      $node.append($svgContainer, $char);
+
+      if (meta.showStackBadge) {
+        $node.append(
+          $('<div>')
+            .addClass('entity-stack-badge')
+            .text(`x${meta.stackSize}`),
+        );
+      }
+
+      return $node;
+    }
+    const state = getState();
+    $('#map-section-content').toggleClass('collapsed', !!state.collapsed);
+    $('#toggle-map-btn').text(state.collapsed ? '展开' : '折叠');
+    function renderMap() {
+      const mapData = getMapData();
+      if (!mapData) return;
+
+      syncMapMaxHeight();
+      ensureStateWithMap(mapData);
+      const state = getState();
+
+      const $world = $('#map-world');
+      const $container = $('#map-render-container');
+
+      const zoom = getCurrentZoom();
+      const centerX = Number(state.centerX);
+      const centerY = Number(state.centerY);
+
+      const width = $container.width();
+      const height = $container.height();
+
+      updateToolbar(mapData);
+      updateGrid();
+      updateFog(mapData);
+
+      $world.empty();
+      state.renderIndex = new Map();
+      state.renderGroups = new Map();
+
+      const mainZ = Number(state.selectedZ);
+      const zList = getAvailableZList(mapData);
+      const mainGroupBase = getZGroupBase(mainZ);
+      const mainScaleLevel = getScaleLevel(mainZ);
+      const overlayZList = zList
+        .filter(z => {
+          if (getZGroupBase(z) !== mainGroupBase) return false;
+          const scaleLevel = getScaleLevel(z);
+          const depth = scaleLevel - mainScaleLevel;
+          return depth > 0 && depth <= MAX_OVERLAY_DEPTH && scaleLevel <= MAX_SCALE_LEVEL;
+        })
+        .sort((a, b) => b - a);
+
+      const mainEntities = getEntitiesForZ(mapData, mainZ);
+      const metas = [];
+
+      // 1) render higher scale projections from the same z group
+      overlayZList.forEach(originZ => {
+        const depth = getScaleLevel(originZ) - mainScaleLevel;
+        const overlayScale = getOverlayScaleByDepth(depth);
+        const overlayEntities = getEntitiesForZ(mapData, originZ);
+
+        overlayEntities.forEach(entity => {
+          const projectedX = Number(entity.x) * overlayScale;
+          const projectedY = Number(entity.y) * overlayScale;
+
+          if (!shouldRenderByDistance(projectedX, projectedY, centerX, centerY)) return;
+
+          const screenX = (width / 2) + ((projectedX - centerX) * BASE_UNIT * zoom);
+          const screenY = (height / 2) - ((projectedY - centerY) * BASE_UNIT * zoom);
+
+          const iconSize = 40 * zoom * getOverlayVisualScale(depth);
+          const extra = Math.max(260, Math.min(1200, iconSize * 0.6));
+          if (!shouldRenderOnScreen(screenX, screenY, width, height, extra)) return;
+
+          const key = `${entity.key}:overlay:${depth}`;
+
+          const meta = {
+            key,
+            overlay: true,
+            overlayDepth: depth,
+            overlayScale,
+            baseType: entity.type,
+            type: entity.type,
+            x: projectedX,
+            y: projectedY,
+            zDisplayed: mainZ,
+            zOrigin: originZ,
+            data: entity.data,
+            screenX,
+            screenY
+          };
+
+          metas.push(meta);
+        });
+      });
+
+      // 2) render main layer
+      mainEntities.forEach(entity => {
+        if (!shouldRenderByDistance(entity.x, entity.y, centerX, centerY)) return;
+
+        const screenX = (width / 2) + ((entity.x - centerX) * BASE_UNIT * zoom);
+        const screenY = (height / 2) - ((entity.y - centerY) * BASE_UNIT * zoom);
+
+        if (!shouldRenderOnScreen(screenX, screenY, width, height, 120)) return;
+
+        const meta = {
+          key: entity.key,
+          overlay: false,
+          overlayDepth: 0,
+          overlayScale: 1,
+          baseType: entity.type,
+          type: entity.type,
+          x: Number(entity.x),
+          y: Number(entity.y),
+          zDisplayed: mainZ,
+          zOrigin: mainZ,
+          data: entity.data,
+          screenX,
+          screenY
+        };
+
+        metas.push(meta);
+      });
+
+      annotateRenderMeta(metas);
+
+      metas
+        .sort((a, b) => a.renderZIndex - b.renderZIndex || String(a.key).localeCompare(String(b.key)))
+        .forEach(meta => {
+          state.renderIndex.set(meta.key, meta);
+          $world.append(buildNode(meta));
+        });
+
+      // 恢复选中态
+      if (state.selectedEntityKey && $world.find(`.entity-node[data-entity-key="${CSS.escape(state.selectedEntityKey)}"]`).length) {
+        $('.entity-node').removeClass('active');
+        $world.find(`.entity-node[data-entity-key="${CSS.escape(state.selectedEntityKey)}"]`).addClass('active');
+      } else {
+        state.selectedEntityKey = null;
+        showEmptyInfo();
+      }
+    }
+
+    function recenterToDefaultForCurrentZ() {
+      const mapData = getMapData();
+      if (!mapData) return;
+      const state = getState();
+      const view = getActiveView(mapData);
+      const viewName = getViewDisplayName(mapData, getSelectedViewId(mapData));
+      const pos = getDefaultCenter(view, state.selectedZ);
+      state.centerX = pos.x;
+      state.centerY = pos.y;
+      state.selectedEntityKey = null;
+      renderMap();
+      toastr.success(`已定位到视角「${viewName}」默认坐标 (${state.centerX}, ${state.centerY}, ${state.selectedZ})`);
+    }
+
+    function switchToZ(newZ, mode = 'default') {
+      const mapData = getMapData();
+      if (!mapData) return;
+
+      const state = getState();
+      const oldZ = Number(state.selectedZ);
+      let targetZ = Number(newZ);
+      const availableZList = getAvailableZList(mapData);
+
+      if (availableZList.length && !availableZList.includes(targetZ)) {
+        const baseZ = getZGroupBase(targetZ);
+        const scales = getAvailableScaleLevelsForBase(mapData, baseZ);
+        const scale = pickClosestScale(scales, getScaleLevel(targetZ));
+        if (_.isNil(scale)) {
+          toastr.warning('目标层无环境数据，无法切换。');
+          return;
+        }
+        targetZ = Number(baseZ) + Number(scale);
+      }
+
+      state.selectedZ = targetZ;
+      state.selectedEntityKey = null;
+
+      if (mode === 'mapped') {
+        const mapped = mapPointBetweenAdjacentZ(state.centerX, state.centerY, oldZ, targetZ);
+        state.centerX = mapped.x;
+        state.centerY = mapped.y;
+      } else {
+        const view = getActiveView(mapData);
+        const pos = getDefaultCenter(view, state.selectedZ);
+        state.centerX = pos.x;
+        state.centerY = pos.y;
+      }
+
+      renderMap();
+    }
+
+    function switchToBaseZ(baseZ, mode = 'default') {
+      const mapData = getMapData();
+      if (!mapData) return;
+
+      const state = getState();
+      const scales = getAvailableScaleLevelsForBase(mapData, baseZ);
+      const currentScale = getScaleLevel(state.selectedZ);
+      const targetScale = pickClosestScale(scales, currentScale);
+      if (_.isNil(targetScale)) {
+        toastr.warning('该基准层无可用缩放等级。');
+        return;
+      }
+      switchToZ(Number(baseZ) + Number(targetScale), mode);
+    }
+
+    function switchToScaleLevel(scaleLevel, mode = 'default') {
+      const mapData = getMapData();
+      if (!mapData) return;
+
+      const state = getState();
+      const baseZ = getZGroupBase(state.selectedZ);
+      const scales = getAvailableScaleLevelsForBase(mapData, baseZ);
+      const targetScale = pickClosestScale(scales, scaleLevel);
+      if (_.isNil(targetScale)) {
+        toastr.warning('当前基准层无可用缩放等级。');
+        return;
+      }
+      switchToZ(Number(baseZ) + Number(targetScale), mode);
+    }
+
+    function switchToView(viewId, mode = 'default') {
+      const mapData = getMapData();
+      if (!mapData) return;
+
+      const viewList = getViewList(mapData);
+      if (!viewList) {
+        toastr.warning('当前无可切换的复数视角。');
+        return;
+      }
+
+      const normalizedViewId = _.isString(viewId) ? viewId.trim() : '';
+      if (!normalizedViewId || !_.has(viewList, normalizedViewId)) {
+        toastr.warning('目标视角不存在。');
+        return;
+      }
+
+      const state = getState();
+      state.selectedViewId = normalizedViewId;
+      state.selectedEntityKey = null;
+
+      if (mode !== 'keep-center') {
+        const activeView = getActiveView(mapData);
+        const pos = getDefaultCenter(activeView, state.selectedZ);
+        state.centerX = pos.x;
+        state.centerY = pos.y;
+      }
+
+      renderMap();
+      toastr.success(`已切换到视角：${getViewDisplayName(mapData, normalizedViewId)}`);
+    }
+
+    function zoomIn() {
+      const state = getState();
+      if (state.zoomIndex < ZOOM_LEVELS.length - 1) {
+        state.zoomIndex += 1;
+        renderMap();
+        return;
+      }
+
+      const mapData = getMapData();
+      if (!mapData) return;
+
+      const currentZ = Number(state.selectedZ);
+      const baseZ = getZGroupBase(currentZ);
+      const currentScale = getScaleLevel(currentZ);
+      const scales = getAvailableScaleLevelsForBase(mapData, baseZ);
+      const lowerScales = scales.filter(scale => scale < currentScale);
+      if (!lowerScales.length) return;
+      const targetScale = lowerScales[lowerScales.length - 1];
+      const targetZ = Number(baseZ) + Number(targetScale);
+      if (targetZ === currentZ) return;
+      state.zoomIndex = 0;
+      switchToZ(targetZ, 'mapped');
+    }
+
+    function zoomOut() {
+      const state = getState();
+      if (state.zoomIndex > 0) {
+        state.zoomIndex -= 1;
+        renderMap();
+        return;
+      }
+
+      const mapData = getMapData();
+      if (!mapData) return;
+
+      const currentZ = Number(state.selectedZ);
+      const baseZ = getZGroupBase(currentZ);
+      const currentScale = getScaleLevel(currentZ);
+      const scales = getAvailableScaleLevelsForBase(mapData, baseZ);
+      const upperScales = scales.filter(scale => scale > currentScale);
+      if (!upperScales.length) return;
+      const targetScale = upperScales[0];
+      const targetZ = Number(baseZ) + Number(targetScale);
+      if (targetZ === currentZ) return;
+      state.zoomIndex = ZOOM_LEVELS.length - 1;
+      switchToZ(targetZ, 'mapped');
+    }
+
+    function parseCoordinateInput(text) {
+      const raw = String(text || '').trim();
+      if (!raw) return null;
+      const match = raw.match(/^\s*(-?\d+)\s*[,，\s]\s*(-?\d+)(?:\s*[,，\s]\s*(-?\d+))?\s*$/);
+      if (!match) return null;
+      return {
+        x: Number(match[1]),
+        y: Number(match[2]),
+        z: _.isNil(match[3]) ? null : Number(match[3])
+      };
+    }
+
+    function buildSearchSuggestions(mapData, keyword) {
+      const state = getState();
+      const selectedZ = Number(state.selectedZ);
+      const needle = String(keyword || '').trim().toLowerCase();
+      const ranked = new Map();
+
+      const addSuggestion = (value, score) => {
+        const normalizedValue = String(value || '').trim();
+        if (!normalizedValue) return;
+        if (needle && !normalizedValue.toLowerCase().includes(needle)) return;
+        const prevScore = ranked.get(normalizedValue);
+        if (_.isNil(prevScore) || Number(score) > Number(prevScore)) {
+          ranked.set(normalizedValue, Number(score) || 0);
+        }
+      };
+
+      const activeView = getActiveView(mapData);
+      const viewX = Number(_.get(activeView, 'x'));
+      const viewY = Number(_.get(activeView, 'y'));
+      const viewZ = Number(_.get(activeView, 'z', selectedZ));
+      if (Number.isFinite(viewX) && Number.isFinite(viewY)) {
+        const vx = Math.trunc(viewX);
+        const vy = Math.trunc(viewY);
+        addSuggestion(`${vx},${vy}`, 100);
+        if (Number.isFinite(viewZ)) {
+          addSuggestion(`${vx},${vy},${Math.trunc(viewZ)}`, 99);
+        }
+      }
+
+      if (Number.isFinite(Number(state.centerX)) && Number.isFinite(Number(state.centerY))) {
+        const cx = Math.trunc(Number(state.centerX));
+        const cy = Math.trunc(Number(state.centerY));
+        addSuggestion(`${cx},${cy}`, 92);
+        addSuggestion(`${cx},${cy},${selectedZ}`, 91);
+      }
+
+      const zList = getAvailableZList(mapData);
+      zList.forEach(z => addSuggestion(getLayerName(mapData, z), 74));
+
+      const baseList = getAvailableBaseZList(mapData);
+      baseList.forEach(baseZ => {
+        addSuggestion(getBaseSelectorLabel(getBaselineLayerName(mapData, baseZ), baseZ), 70);
+      });
+
+      zList.forEach(z => addSuggestion(getScaleLabel(z), 58));
+
+      const viewIds = getAvailableViewIds(mapData);
+      viewIds.forEach(viewId => {
+        const viewName = getViewDisplayName(mapData, viewId);
+        addSuggestion(`视角:${viewName}`, 82);
+      });
+
+      let totalEntitySuggestionCount = 0;
+      const pushEntityNames = (z, score, perLayerLimit = 28) => {
+        let layerCount = 0;
+        const entities = getEntitiesForZ(mapData, z);
+        for (const entity of entities) {
+          if (layerCount >= perLayerLimit) break;
+          if (totalEntitySuggestionCount >= 120) break;
+          const name = String(_.get(entity, ['data', '名字'], '')).trim();
+          if (!name) continue;
+          addSuggestion(name, score);
+          layerCount += 1;
+          totalEntitySuggestionCount += 1;
+        }
+      };
+
+      pushEntityNames(selectedZ, 86, 40);
+      zList.forEach(z => {
+        if (z === selectedZ) return;
+        pushEntityNames(z, 62, 20);
+      });
+
+      return [...ranked.entries()]
+        .sort((a, b) => {
+          const scoreDiff = Number(b[1]) - Number(a[1]);
+          if (scoreDiff !== 0) return scoreDiff;
+          return String(a[0]).localeCompare(String(b[0]));
+        })
+        .slice(0, 20)
+        .map(([value]) => value);
+    }
+
+    function hideSearchSuggestions() {
+      $('#map-search-suggest-menu').removeClass('open');
+    }
+
+    function refreshSearchSuggestions(keyword = '', shouldOpen = false) {
+      const $menu = $('#map-search-suggest-menu');
+      if (!$menu.length) return;
+
+      const mapData = getMapData();
+      if (!mapData) {
+        $menu.empty();
+        hideSearchSuggestions();
+        return;
+      }
+
+      const suggestions = buildSearchSuggestions(mapData, keyword);
+      const menuHtml = suggestions.map(text => `
+        <button type="button" class="layer-switch-item search-suggest-item" data-search-value="${encodeURIComponent(text)}">
+          ${_.escape(text)}
+        </button>
+      `).join('');
+
+      $menu.html(menuHtml);
+
+      if (shouldOpen && suggestions.length) {
+        $menu.addClass('open');
+      } else {
+        hideSearchSuggestions();
+      }
+    }
+
+    function handleSearchSubmit() {
+      const mapData = getMapData();
+      if (!mapData) return;
+      hideSearchSuggestions();
+
+      const state = getState();
+      const keyword = String($('#map-search-input').val() || '').trim();
+
+      if (!keyword) {
+        recenterToDefaultForCurrentZ();
+        return;
+      }
+
+      const coord = parseCoordinateInput(keyword);
+      if (coord) {
+        if (!_.isNil(coord.z)) {
+          state.selectedZ = Number(coord.z);
+        }
+        state.centerX = coord.x;
+        state.centerY = coord.y;
+        state.selectedEntityKey = null;
+        renderMap();
+        toastr.success(`已定位到 (${state.centerX}, ${state.centerY}, ${state.selectedZ})`);
+        return;
+      }
+
+      const lowerKeyword = keyword.toLowerCase();
+      if (/^视角[:：]/u.test(keyword)) {
+        const normalizedViewKeyword = lowerKeyword.replace(/^视角[:：]\s*/u, '').trim();
+        const viewIds = getAvailableViewIds(mapData);
+        const matchedViewId = viewIds.find(viewId => {
+          const viewName = getViewDisplayName(mapData, viewId).toLowerCase();
+          const viewIdLower = String(viewId).toLowerCase();
+          return viewName.includes(normalizedViewKeyword) || viewIdLower.includes(normalizedViewKeyword);
+        });
+        if (matchedViewId) {
+          switchToView(matchedViewId, 'default');
+          return;
+        }
+      }
+
+      const zList = getAvailableZList(mapData);
+
+      const layerMatchZ = zList.find(z => getLayerName(mapData, z).toLowerCase().includes(lowerKeyword));
+      if (!_.isNil(layerMatchZ)) {
+        switchToZ(layerMatchZ, 'default');
+        toastr.success(`已切换到图层：${getLayerName(mapData, layerMatchZ)}`);
+        return;
+      }
+
+      // 名称搜索：优先当前层，其次其他层
+      const tryFindInZ = (z) => {
+        const entities = getEntitiesForZ(mapData, z);
+        return entities.find(entity => String(_.get(entity, 'data.名字', '')).toLowerCase().includes(lowerKeyword)) || null;
+      };
+
+      let found = tryFindInZ(Number(state.selectedZ));
+      if (!found) {
+        for (const z of zList) {
+          found = tryFindInZ(z);
+          if (found) break;
+        }
+      }
+
+      if (found) {
+        state.selectedZ = Number(found.z);
+        state.centerX = Number(found.x);
+        state.centerY = Number(found.y);
+        state.selectedEntityKey = found.key;
+        renderMap();
+        applySelection(found.key);
+        toastr.success(`已定位到：${_.get(found, 'data.名字', '未知目标')}`);
+        return;
+      }
+
+      toastr.warning('未找到对应坐标、图层或目标名称');
+    }
+
+    function applySelection(key, options = {}) {
+      const state = getState();
+      const { relayout = false } = options;
+
+      state.selectedEntityKey = key;
+
+      if (relayout) {
+        renderMap();
+      }
+
+      const meta = state.renderIndex?.get?.(key);
+      $('.entity-node').removeClass('active');
+      $(`.entity-node[data-entity-key="${CSS.escape(key)}"]`).addClass('active');
+
+      if (!meta) {
+        showEmptyInfo();
+        return;
+      }
+
+      const name = _.get(meta, 'data.名字', '未知');
+      const desc = _.get(meta, 'data.描述', '无描述');
+      const svgPreview = _.get(meta, 'data.svg', _.get(meta, 'data.svg代码数据', '<svg></svg>'));
+
+      const stackInfo = meta.stackSize > 1
+        ? `<span class="info-label" style="margin-left:8px">重叠:</span><span>${meta.stackIndex}/${meta.stackSize}</span>`
+        : '';
+      const locZ = meta.overlay ? meta.zOrigin : meta.zDisplayed;
+
+      setInfoPanelHtml(`
+        <div class="info-layout">
+          <div class="info-main">
+            <div class="info-title">${_.escape(name)}</div>
+            <div class="info-row">
+              <span class="info-label">LOC:</span>
+              <span>[${meta.x}, ${meta.y}, ${locZ}]</span>
+              ${stackInfo}
+            </div>
+            <div class="info-desc">${_.escape(desc)}</div>
+          </div>
+          <div class="info-preview">
+            ${svgPreview}
+          </div>
+        </div>
+      `, false);
+    }
+
+    function clearSelection(options = {}) {
+      const { relayout = false } = options;
+      const state = getState();
+
+      state.selectedEntityKey = null;
+      resetHitCycle();
+
+      if (relayout) {
+        renderMap();
+        return;
+      }
+
+      $('.entity-node').removeClass('active');
+      showEmptyInfo();
+    }
+
+    function resetHitCycle() {
+      const state = getState();
+      state.lastHitSig = '';
+      state.lastHitIndex = 0;
+    }
+
+    // 单击：逐层穿透，点空白或其他位置重置
+    function cycleSelectAtPoint(clientX, clientY) {
+      const state = getState();
+      const els = document.elementsFromPoint(clientX, clientY) || [];
+      const keys = [];
+      for (const el of els) {
+        if (!el || !el.classList) continue;
+        if (!el.classList.contains('entity-node')) continue;
+        const k = el.getAttribute('data-entity-key');
+        if (k) keys.push(k);
+      }
+
+      const uniqueKeys = [...new Set(keys)];
+      if (!uniqueKeys.length) return false;
+
+      const primaryMeta = state.renderIndex?.get?.(uniqueKeys[0]);
+      const orderedKeys = primaryMeta?.stackSize > 1 && primaryMeta?.stackKey
+        ? [...(state.renderGroups?.get?.(primaryMeta.stackKey) || uniqueKeys)]
+        : uniqueKeys;
+      const sig = orderedKeys.join('|');
+
+      if (state.lastHitSig !== sig) {
+        state.lastHitSig = sig;
+        const currentIndex = orderedKeys.indexOf(state.selectedEntityKey);
+        state.lastHitIndex = currentIndex >= 0
+          ? (currentIndex + 1) % orderedKeys.length
+          : 0;
+      } else {
+        state.lastHitIndex = (state.lastHitIndex + 1) % orderedKeys.length;
+      }
+
+      const pickKey = orderedKeys[state.lastHitIndex];
+      applySelection(pickKey, { relayout: true });
+      return true;
+    }
+
+    // 双击：定位到当前点选中的那个（若没选中，则取鼠标点下最上层）
+    function locateAtPoint(clientX, clientY) {
+      const state = getState();
+
+      let key = state.selectedEntityKey;
+      if (!key) {
+        const els = document.elementsFromPoint(clientX, clientY) || [];
+        for (const el of els) {
+          if (el?.classList?.contains('entity-node')) {
+            key = el.getAttribute('data-entity-key');
+            break;
+          }
+        }
+      }
+
+      if (!key) return false;
+      const meta = state.renderIndex?.get?.(key);
+      if (!meta) return false;
+
+      state.centerX = Number(meta.x);
+      state.centerY = Number(meta.y);
+
+      // 定位后重绘（因为距离裁剪与屏幕裁剪）
+      renderMap();
+      applySelection(key);
+
+      toastr.success(`已定位到：(${state.centerX}, ${state.centerY}, Z=${state.selectedZ})`);
+      return true;
+    }
+
+    function bindStaticEvents() {
+      $(document).off('.spacetimeMapGlobal');
+      $('#toggle-map-btn').off('.spacetimeMap').on('click.spacetimeMap', function() {
+  const state = getState();
+  state.collapsed = !state.collapsed;
+  $('#map-section-content').toggleClass('collapsed', state.collapsed);
+  $(this).text(state.collapsed ? '展开' : '折叠');
+});
+      $(document).on('click.spacetimeMapGlobal', function(e) {
+        if (!$(e.target).closest('.layer-switch-wrap').length) {
+          $('#base-switch-menu').removeClass('open');
+          $('#scale-switch-menu').removeClass('open');
+          $('#view-switch-menu').removeClass('open');
+        }
+        if (!$(e.target).closest('.search-suggest-wrap').length) {
+          hideSearchSuggestions();
+        }
+      });
+
+      $('#refresh-map-btn').off('.spacetimeMap').on('click.spacetimeMap', function() {
+        renderMap();
+        toastr.success('地图数据已刷新');
+      });
+
+      $('#locate-map-btn').off('.spacetimeMap').on('click.spacetimeMap', function() {
+        handleSearchSubmit();
+      });
+
+      $('#map-search-input').off('.spacetimeMap').on('keydown.spacetimeMap', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleSearchSubmit();
+        }
+      });
+
+      $('#map-search-input')
+        .off('.spacetimeMapSuggest')
+        .on('input.spacetimeMapSuggest', function() {
+          refreshSearchSuggestions($(this).val() || '', true);
+        })
+        .on('focus.spacetimeMapSuggest', function() {
+          refreshSearchSuggestions($(this).val() || '', true);
+        });
+
+      $('#map-search-suggest-menu')
+        .off('.spacetimeMapSuggest')
+        .on('click.spacetimeMapSuggest', '.search-suggest-item', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const encodedValue = String($(this).attr('data-search-value') || '');
+          let searchValue = encodedValue;
+          try {
+            searchValue = decodeURIComponent(encodedValue);
+          } catch (_err) {
+            searchValue = encodedValue;
+          }
+          $('#map-search-input').val(searchValue);
+          handleSearchSubmit();
+        });
+
+      $('#base-switch-btn').off('.spacetimeMap').on('click.spacetimeMap', function(e) {
+        e.stopPropagation();
+        $('#scale-switch-menu').removeClass('open');
+        $('#view-switch-menu').removeClass('open');
+        $('#base-switch-menu').toggleClass('open');
+      });
+
+      $('#scale-switch-btn').off('.spacetimeMap').on('click.spacetimeMap', function(e) {
+        e.stopPropagation();
+        $('#base-switch-menu').removeClass('open');
+        $('#view-switch-menu').removeClass('open');
+        $('#scale-switch-menu').toggleClass('open');
+      });
+
+      $('#view-switch-btn').off('.spacetimeMap').on('click.spacetimeMap', function(e) {
+        e.stopPropagation();
+        $('#base-switch-menu').removeClass('open');
+        $('#scale-switch-menu').removeClass('open');
+        $('#view-switch-menu').toggleClass('open');
+      });
+
+      $('#base-switch-menu').off('.spacetimeMap').on('click.spacetimeMap', '.base-switch-item', function() {
+        const baseZ = Number($(this).attr('data-base-z'));
+        $('#base-switch-menu').removeClass('open');
+        switchToBaseZ(baseZ, 'default');
+      });
+
+      $('#scale-switch-menu').off('.spacetimeMap').on('click.spacetimeMap', '.scale-switch-item', function() {
+        const scale = Number($(this).attr('data-scale'));
+        $('#scale-switch-menu').removeClass('open');
+        switchToScaleLevel(scale, 'default');
+      });
+
+      $('#view-switch-menu').off('.spacetimeMap').on('click.spacetimeMap', '.view-switch-item', function() {
+        const encodedViewId = String($(this).attr('data-view-id') || '');
+        let viewId = encodedViewId;
+        try {
+          viewId = decodeURIComponent(encodedViewId);
+        } catch (_err) {
+          viewId = encodedViewId;
+        }
+        $('#view-switch-menu').removeClass('open');
+        switchToView(viewId, 'default');
+      });
+
+      $('#zoom-in-btn').off('.spacetimeMap').on('click.spacetimeMap', function(e) {
+        e.stopPropagation();
+        zoomIn();
+      });
+
+      $('#zoom-out-btn').off('.spacetimeMap').on('click.spacetimeMap', function(e) {
+        e.stopPropagation();
+        zoomOut();
+      });
+
+      const $container = $('#map-render-container');
+      $container.off('.spacetimeMapPointer');
+
+      // 拖动平移
+      $container.on('pointerdown.spacetimeMapPointer', function(e) {
+        if ($(e.target).closest('.map-zoom-controls, .info-panel, .map-status-chip').length) return;
+
+        const state = getState();
+        state.dragging = true;
+        state.didDrag = false;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+        state.dragOriginCenterX = Number(state.centerX);
+        state.dragOriginCenterY = Number(state.centerY);
+
+        this.setPointerCapture?.(e.pointerId);
+        $container.addClass('dragging');
+      });
+
+      $container.on('pointermove.spacetimeMapPointer', function(e) {
+        const state = getState();
+        if (!state.dragging) return;
+
+        const dx = e.clientX - state.dragStartX;
+        const dy = e.clientY - state.dragStartY;
+
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) state.didDrag = true;
+
+        const scale = BASE_UNIT * getCurrentZoom();
+        state.centerX = Number((state.dragOriginCenterX - dx / scale).toFixed(4));
+        state.centerY = Number((state.dragOriginCenterY + dy / scale).toFixed(4));
+
+        renderMap();
+      });
+
+      $container.on('pointerup.spacetimeMapPointer pointercancel.spacetimeMapPointer', function(e) {
+        const state = getState();
+        state.dragging = false;
+        this.releasePointerCapture?.(e.pointerId);
+        $container.removeClass('dragging');
+      });
+
+      // single click: drill-down select; blank area resets
+      $container.off('click.spacetimeMapClick').on('click.spacetimeMapClick', function(e) {
+        const state = getState();
+        if (state.didDrag) {
+          state.didDrag = false;
+          return;
+        }
+
+        if ($(e.target).closest('.map-zoom-controls, .info-panel, .map-status-chip').length) return;
+
+        const hit = cycleSelectAtPoint(e.clientX, e.clientY);
+        if (!hit) {
+          clearSelection({ relayout: true });
+        }
+      });
+
+      // 双击：定位到实体
+      $container.off('dblclick.spacetimeMapDbl').on('dblclick.spacetimeMapDbl', function(e) {
+        const state = getState();
+        if (state.dragging) return;
+        if ($(e.target).closest('.map-zoom-controls, .info-panel, .map-status-chip').length) return;
+        locateAtPoint(e.clientX, e.clientY);
+      });
+
+      $(window).off('.spacetimeMapResize').on('resize.spacetimeMapResize', _.throttle(() => {
+        renderMap();
+      }, 50));
+    }
+
+    async function init() {
+      await waitGlobalInitialized('Mvu');
+
+      syncMapMaxHeight();
+      bindStaticEvents();
+
+      const mapData = getMapData();
+      if (!mapData) {
+        toastr.warning('当前无可用地图数据');
+        return;
+      }
+
+      const state = getState();
+      ensureStateWithMap(mapData);
+
+      const view = getActiveView(mapData);
+      const pos = getDefaultCenter(view, state.selectedZ);
+      state.centerX = pos.x;
+      state.centerY = pos.y;
+
+      renderMap();
+    }
+
+    $(errorCatched(init));
+  </script>
+</head>
+
+<body>
+  <div class="card-body map-shell" style="padding: 10px;">
+    <div class="section">
+      <div class="map-toolbar">
+        <div class="map-toolbar-left">
+          <div class="map-search-wrap">
+            <div class="search-suggest-wrap">
+              <input id="map-search-input" class="map-search" type="text" autocomplete="off" placeholder="搜索：x,y / x,y,z / 目标名 / 图层" />
+              <div id="map-search-suggest-menu" class="layer-switch-menu search-suggest-menu"></div>
+            </div>
+            <button id="locate-map-btn" class="map-btn">定位</button>
+            <div class="layer-switch-wrap view-switch-wrap">
+              <button id="view-switch-btn" class="map-btn layer-switch-btn view-switch-btn">视角</button>
+              <div id="view-switch-menu" class="layer-switch-menu"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-toolbar-right">
+          <button id="toggle-map-btn" class="map-btn">折叠</button>
+          <div class="layer-switch-wrap base-switch-wrap">
+            <button id="base-switch-btn" class="map-btn layer-switch-btn base-switch-btn">基准层加载中...</button>
+            <div id="base-switch-menu" class="layer-switch-menu"></div>
+          </div>
+          <div class="layer-switch-wrap scale-switch-wrap">
+            <button id="scale-switch-btn" class="map-btn layer-switch-btn scale-switch-btn">缩放等级加载中...</button>
+            <div id="scale-switch-menu" class="layer-switch-menu"></div>
+          </div>
+          <button id="refresh-map-btn" class="map-btn">刷新</button>
+        </div>
+      </div>
+
+      <div id="map-section-content" class="section-content expanded map-collapsible" style="padding: 0;">
+        <div id="map-render-container" class="map-container">
+          <div id="map-grid" class="map-grid"></div>
+          <div id="map-status-chip" class="map-status-chip">加载中...</div>
+
+          <div class="map-zoom-controls">
+            <button id="zoom-in-btn" class="map-zoom-btn">+</button>
+            <div id="zoom-level-label" class="map-zoom-label">1x</div>
+            <button id="zoom-out-btn" class="map-zoom-btn">-</button>
+          </div>
+
+          <div id="map-world" class="map-world"></div>
+          <div id="map-fog" class="map-fog"></div>
+
+          <div id="map-info-panel" class="info-panel empty">
+            <div class="info-title">等待指令...</div>
+            <div class="info-desc">单击可逐层穿透选择，双击可定位。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>

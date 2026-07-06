@@ -1,0 +1,2405 @@
+// 无德地图 / 函数工作分解结构
+// 说明: 这是三分法( UI / DataStructure / Script )的细粒度审查草稿
+// 当前更适合阅读的主稿是: src/无德地图/无德地图_FWBS_前后端_思维导图.md
+// 目标: 在 VSCode 中用大括号逐层折叠审查
+// 格式: root -> UI / DataStructure / Script -> 子系统 -> 具体函数叶子
+//
+// 自审 round 1
+// - 顶层固定只保留 UI / DataStructure / Script
+// - UI 与 Script 叶子全部落到仓库里真实存在的函数名
+// - DataStructure 因为以 schema 定义为主, 叶子优先落到真实存在的 zod / MVU 构造与注册函数链
+//
+// 自审 round 2
+// - 每个非叶子节点都补了 general input / output
+// - 每个叶子节点都补了 specific input / output
+// - 对副作用强的叶子额外标了 effects, 方便你审查写入点
+//
+// 备注
+// - 当前地图交互主体实际位于 src/无德地图/index.html 的 <script type="module"> 中
+// - src/无德地图/index.ts + App.vue 目前更像轻入口 / 占位层, 业务重心不在其中
+
+{
+  "无德地图": {
+    "node_type": "root",
+    "source_files": [
+      "src/无德地图/index.html",
+      "src/无德地图/index.ts",
+      "src/无德地图/App.vue",
+      "src/无德地图/schema.js",
+      "src/无德地图/initvar.txt",
+      "src/无德地图/MapPlaceHoldImpl补齐.酒馆助手.js",
+      "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+      "src/无德地图/提示词条目/**/*",
+    ],
+    "input": [
+      "酒馆聊天变量 stat_data",
+      "脚本变量 settings",
+      "世界书条目",
+      "最新助理楼层",
+      "用户交互事件(点击、双击、拖拽、搜索、切换)",
+      "自定义 API 连接信息",
+      "宿主窗口尺寸与页面生命周期事件",
+    ],
+    "output": [
+      "可交互地图 UI",
+      "可注册/可校验的地图变量结构",
+      "自动补齐后的 MapPlaceHoldImpl 标签",
+      "二次变量解析面板、模型列表、连接测试结果",
+      "回写到最新楼层的数据更新结果",
+    ],
+    "children": {
+      "UI": {
+        "node_type": "module",
+        "source_files": [
+          "src/无德地图/index.html",
+          "src/无德地图/index.ts",
+          "src/无德地图/App.vue",
+        ],
+        "input": [
+          "mapData(stat_data)",
+          "DOM 容器与 iframe 宿主尺寸",
+          "当前运行时状态 state",
+          "用户输入(搜索词、选择、拖拽、切换)",
+        ],
+        "output": [
+          "地图渲染结果",
+          "工具栏与切换菜单",
+          "搜索建议与定位结果",
+          "选中态、信息面板、缩放/雾效/网格表现",
+        ],
+        "children": {
+          "UI_Bootstrap_And_Context": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/index.ts",
+              "src/无德地图/App.vue",
+              "src/无德地图/index.html",
+            ],
+            "input": [
+              "页面加载时机",
+              "Vue app 入口",
+              "地图页面静态 DOM",
+              "Mvu 全局对象",
+            ],
+            "output": [
+              "前端启动上下文",
+              "事件绑定前的可用宿主环境",
+              "首屏渲染前的 state 基线",
+            ],
+            "children": {
+              "init()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式等待 waitGlobalInitialized('Mvu')",
+                  "隐式读取 getMapData()",
+                ],
+                "output": [
+                  "Promise<void>",
+                  "完成 map 最大高度同步",
+                  "完成静态事件绑定",
+                  "完成 state 首次初始化与首屏 renderMap()",
+                ],
+                "effects": [
+                  "调用 syncMapMaxHeight()",
+                  "调用 bindStaticEvents()",
+                  "修改 state.centerX / state.centerY / state.selectedZ",
+                ],
+              },
+            },
+          },
+
+          "UI_Runtime_State_And_Scale_Model": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/index.html",
+            ],
+            "input": [
+              "当前 z 值",
+              "zoomIndex",
+              "窗口高度",
+              "window.__spacetimeMapState__",
+            ],
+            "output": [
+              "统一单例 state",
+              "缩放等级解释结果",
+              "基准层与倍率推导结果",
+              "CSS 层面的最大高度限制",
+            ],
+            "children": {
+              "getOverlayScaleByDepth(depth)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "depth:number",
+                ],
+                "output": [
+                  "overlay 投影缩放倍率:number",
+                ],
+              },
+              "getState()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取/写入 window.__spacetimeMapState__",
+                ],
+                "output": [
+                  "单例 state 对象",
+                  "若不存在则返回并创建默认 state",
+                ],
+                "effects": [
+                  "初始化 selectedZ / zoomIndex / centerX / centerY / collapsed / dragging / renderIndex / renderGroups 等字段",
+                ],
+              },
+              "safeMod(n, m)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "n:number",
+                  "m:number",
+                ],
+                "output": [
+                  "安全取模结果:number",
+                ],
+              },
+              "getScaleLevel(z)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "z:number|string",
+                ],
+                "output": [
+                  "缩放等级 0..9:number",
+                ],
+              },
+              "getZGroupBase(z)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "z:number|string",
+                ],
+                "output": [
+                  "z 所属基准层:number",
+                ],
+              },
+              "getBaseByZ(z)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "z:number|string",
+                ],
+                "output": [
+                  "z 对应的坐标倍率:number",
+                ],
+              },
+              "getScaleLabel(z)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "z:number|string",
+                ],
+                "output": [
+                  "缩放标签:string",
+                ],
+              },
+              "getCurrentZoom()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 state.zoomIndex",
+                ],
+                "output": [
+                  "当前屏幕缩放倍率:number",
+                ],
+              },
+              "getHostViewportHeight()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 window.top?.innerHeight / window.innerHeight",
+                ],
+                "output": [
+                  "宿主高度:number",
+                ],
+              },
+              "syncMapMaxHeight()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "隐式读取宿主高度",
+                ],
+                "output": [
+                  "无返回值",
+                  "将最大地图高度写入 CSS 变量",
+                ],
+                "effects": [
+                  "document.documentElement.style.setProperty('--map-max-height', ...)",
+                ],
+              },
+            },
+          },
+
+          "UI_Map_Data_Normalization": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/index.html",
+            ],
+            "input": [
+              "mapData 根对象",
+              "视角节点",
+              "环境层",
+              "动物层",
+              "当前 state",
+            ],
+            "output": [
+              "标准化视角集合",
+              "可用 z 列表/基准层列表/缩放列表",
+              "默认中心坐标",
+              "与当前地图一致的 state",
+            ],
+            "children": {
+              "getMapData()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 getAllVariables().stat_data",
+                ],
+                "output": [
+                  "mapData:object|null",
+                ],
+              },
+              "isViewpointCandidate(candidate)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "candidate:any",
+                ],
+                "output": [
+                  "是否是可用视角节点:boolean",
+                ],
+              },
+              "getViewList(mapData)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                ],
+                "output": [
+                  "过滤后的视角字典 Record<viewId, view>|null",
+                ],
+              },
+              "getAvailableViewIds(mapData)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                ],
+                "output": [
+                  "视角 ID 列表:string[]",
+                ],
+              },
+              "getSelectedViewId(mapData)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "隐式读取 state.selectedViewId",
+                ],
+                "output": [
+                  "当前选中视角 ID:string|null",
+                ],
+                "effects": [
+                  "必要时把 state.selectedViewId 修正为第一个合法视角 ID",
+                ],
+              },
+              "getViewDisplayName(mapData, viewId)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "viewId:string",
+                ],
+                "output": [
+                  "视角显示名:string",
+                ],
+              },
+              "getActiveView(mapData)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                ],
+                "output": [
+                  "当前生效视角对象:object",
+                ],
+              },
+              "getAvailableZList(mapData)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                ],
+                "output": [
+                  "存在环境数据的 z 列表:number[]",
+                ],
+              },
+              "getAvailableBaseZList(mapData)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                ],
+                "output": [
+                  "存在的基准层列表:number[]",
+                ],
+              },
+              "getAvailableScaleLevelsForBase(mapData, baseZ)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "baseZ:number",
+                ],
+                "output": [
+                  "指定基准层下可用的 scaleLevel 列表:number[]",
+                ],
+              },
+              "pickClosestScale(availableScales, targetScale)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "availableScales:number[]",
+                  "targetScale:number",
+                ],
+                "output": [
+                  "最接近目标的可用缩放等级:number|null",
+                ],
+              },
+              "getBaselineLayerName(mapData, z)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "z:number",
+                ],
+                "output": [
+                  "基准层名称:string",
+                ],
+              },
+              "getBaseSelectorLabel(rawName, baseZ)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "rawName:string",
+                  "baseZ:number",
+                ],
+                "output": [
+                  "给切换按钮显示的基准层标签:string",
+                ],
+              },
+              "getLayerName(mapData, z)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "z:number",
+                ],
+                "output": [
+                  "完整层名:string",
+                ],
+              },
+              "getDefaultCenter(view, z)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "view:object",
+                  "z:number",
+                ],
+                "output": [
+                  "{x:number, y:number}",
+                ],
+              },
+              "ensureStateWithMap(mapData)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "隐式读取并修改 state",
+                ],
+                "output": [
+                  "无返回值",
+                  "state.selectedZ / centerX / centerY 被修正到合法状态",
+                ],
+                "effects": [
+                  "修正空 state、非法 z、非法中心坐标",
+                ],
+              },
+            },
+          },
+
+          "UI_Entity_Extraction_And_Projection": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/index.html",
+            ],
+            "input": [
+              "mapData",
+              "目标 z",
+              "当前视角",
+              "overlay 深度",
+              "当前 zoom",
+            ],
+            "output": [
+              "当前层实体数组",
+              "跨层投影后的坐标",
+              "渲染优先级和层叠偏移",
+            ],
+            "children": {
+              "getEntitiesForZ(mapData, z)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "z:number",
+                ],
+                "output": [
+                  "Array<{key, type, x, y, z, data}>",
+                ],
+              },
+              "mapPointBetweenAdjacentZ(x, y, fromZ, toZ)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "x:number",
+                  "y:number",
+                  "fromZ:number",
+                  "toZ:number",
+                ],
+                "output": [
+                  "跨层映射后的坐标 {x:number, y:number}",
+                ],
+              },
+              "getOverlayVisualScale(depth)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "depth:number",
+                ],
+                "output": [
+                  "overlay 图标视觉缩放倍率:number",
+                ],
+              },
+              "getCharOpacity(overlay, depth)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "overlay:boolean",
+                  "depth:number",
+                ],
+                "output": [
+                  "字符层透明度:number",
+                ],
+              },
+              "getEntityRenderPriority(type)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "type:string",
+                ],
+                "output": [
+                  "基础优先级:number",
+                ],
+              },
+              "getRenderZIndex(meta)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "meta:渲染元数据",
+                ],
+                "output": [
+                  "最终 z-index:number",
+                ],
+              },
+              "getStackRenderOffset(index, orbitCount, totalSize)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "index:number",
+                  "orbitCount:number",
+                  "totalSize:number",
+                ],
+                "output": [
+                  "层叠实体偏移 {x:number, y:number}",
+                ],
+              },
+              "annotateRenderMeta(metas)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "metas:渲染元数据数组",
+                  "隐式读取 state.selectedEntityKey",
+                ],
+                "output": [
+                  "无返回值",
+                  "每个 meta 补齐 renderZIndex / stackKey / stackSize / stackIndex / renderOffsetX / renderOffsetY",
+                ],
+                "effects": [
+                  "写入 state.renderGroups",
+                ],
+              },
+            },
+          },
+
+          "UI_Render_Pipeline": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/index.html",
+            ],
+            "input": [
+              "mapData",
+              "state",
+              "容器宽高",
+              "实体元数据",
+            ],
+            "output": [
+              "toolbar HTML",
+              "grid/fog 样式",
+              "world 实体节点",
+              "信息面板内容",
+              "renderIndex 索引",
+            ],
+            "children": {
+              "setInfoPanelHtml(html, isEmpty = false)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "html:string",
+                  "isEmpty:boolean",
+                ],
+                "output": [
+                  "无返回值",
+                  "更新后的信息面板 DOM",
+                ],
+                "effects": [
+                  "写入 #map-info-panel 的 HTML 和 class",
+                ],
+              },
+              "showEmptyInfo()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                ],
+                "output": [
+                  "无返回值",
+                  "默认空态信息面板",
+                ],
+              },
+              "updateToolbar(mapData)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "隐式读取 state.selectedZ / centerX / centerY / selectedViewId",
+                ],
+                "output": [
+                  "无返回值",
+                  "刷新基准层、缩放、视角按钮和对应菜单",
+                ],
+                "effects": [
+                  "写入 #base-switch-btn / #scale-switch-btn / #view-switch-btn / #map-status-chip",
+                  "调用 refreshSearchSuggestions()",
+                ],
+              },
+              "updateGrid()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 state.centerX / state.centerY / 当前 zoom / 容器尺寸",
+                ],
+                "output": [
+                  "无返回值",
+                  "网格背景大小和偏移被重算",
+                ],
+                "effects": [
+                  "写入 #map-grid CSS backgroundSize/backgroundPosition",
+                ],
+              },
+              "updateFog(mapData)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "隐式读取当前视角、selectedZ、中心坐标、zoom、容器尺寸",
+                ],
+                "output": [
+                  "无返回值",
+                  "雾效背景被更新",
+                ],
+                "effects": [
+                  "写入 #map-fog 的 background 样式",
+                ],
+              },
+              "shouldRenderByDistance(entityX, entityY, centerX, centerY)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "entityX:number",
+                  "entityY:number",
+                  "centerX:number",
+                  "centerY:number",
+                ],
+                "output": [
+                  "是否通过距离裁剪:boolean",
+                ],
+              },
+              "shouldRenderOnScreen(screenX, screenY, width, height, extra = 120)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "screenX:number",
+                  "screenY:number",
+                  "width:number",
+                  "height:number",
+                  "extra:number",
+                ],
+                "output": [
+                  "是否通过屏幕裁剪:boolean",
+                ],
+              },
+              "buildNode(meta)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "meta:渲染元数据",
+                ],
+                "output": [
+                  "jQuery 实体节点",
+                ],
+              },
+              "renderMap()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 mapData / state / 容器尺寸",
+                ],
+                "output": [
+                  "无返回值",
+                  "完成 toolbar、grid、fog、world、selection、info panel 的整轮渲染",
+                ],
+                "effects": [
+                  "重建 state.renderIndex / state.renderGroups",
+                  "清空并重建 #map-world",
+                  "必要时清空无效的 selectedEntityKey",
+                ],
+              },
+            },
+          },
+
+          "UI_Navigation_And_Search": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/index.html",
+            ],
+            "input": [
+              "搜索词",
+              "目标 z / 基准层 / 缩放等级 / 视角",
+              "当前中心坐标",
+            ],
+            "output": [
+              "新的中心坐标",
+              "新的 selectedZ / selectedViewId",
+              "搜索建议列表",
+              "定位后的选中目标",
+            ],
+            "children": {
+              "recenterToDefaultForCurrentZ()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取当前视角与 selectedZ",
+                ],
+                "output": [
+                  "无返回值",
+                  "中心点回到视角默认坐标",
+                ],
+                "effects": [
+                  "修改 state.centerX / state.centerY / state.selectedEntityKey",
+                  "调用 renderMap()",
+                ],
+              },
+              "switchToZ(newZ, mode = 'default')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "newZ:number",
+                  "mode:'default'|'mapped'",
+                ],
+                "output": [
+                  "无返回值",
+                  "切换后的当前 z 视图",
+                ],
+                "effects": [
+                  "修改 state.selectedZ / centerX / centerY / selectedEntityKey",
+                  "调用 renderMap()",
+                ],
+              },
+              "switchToBaseZ(baseZ, mode = 'default')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "baseZ:number",
+                  "mode:'default'|'mapped'",
+                ],
+                "output": [
+                  "无返回值",
+                  "切换到目标基准层中的适配 z",
+                ],
+              },
+              "switchToScaleLevel(scaleLevel, mode = 'default')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "scaleLevel:number",
+                  "mode:'default'|'mapped'",
+                ],
+                "output": [
+                  "无返回值",
+                  "切换到当前基准层中最接近目标的 z",
+                ],
+              },
+              "switchToView(viewId, mode = 'default')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "viewId:string",
+                  "mode:'default'|'keep-center'",
+                ],
+                "output": [
+                  "无返回值",
+                  "切换后的视角中心与显示状态",
+                ],
+                "effects": [
+                  "修改 state.selectedViewId / selectedEntityKey / centerX / centerY",
+                  "调用 renderMap()",
+                ],
+              },
+              "zoomIn()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取当前 zoomIndex / selectedZ",
+                ],
+                "output": [
+                  "无返回值",
+                  "更高的 zoom 或更细粒度层",
+                ],
+                "effects": [
+                  "修改 state.zoomIndex",
+                  "必要时跨 z 切换并调用 switchToZ(..., 'mapped')",
+                ],
+              },
+              "zoomOut()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取当前 zoomIndex / selectedZ",
+                ],
+                "output": [
+                  "无返回值",
+                  "更低的 zoom 或更粗粒度层",
+                ],
+                "effects": [
+                  "修改 state.zoomIndex",
+                  "必要时跨 z 切换并调用 switchToZ(..., 'mapped')",
+                ],
+              },
+              "parseCoordinateInput(text)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "text:string",
+                ],
+                "output": [
+                  "{x:number, y:number, z:number|null}|null",
+                ],
+              },
+              "buildSearchSuggestions(mapData, keyword)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "mapData:object",
+                  "keyword:string",
+                ],
+                "output": [
+                  "排序后的建议词数组:string[]",
+                ],
+              },
+              "hideSearchSuggestions()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                ],
+                "output": [
+                  "无返回值",
+                  "建议菜单关闭",
+                ],
+                "effects": [
+                  "移除 #map-search-suggest-menu 的 open class",
+                ],
+              },
+              "refreshSearchSuggestions(keyword = '', shouldOpen = false)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "keyword:string",
+                  "shouldOpen:boolean",
+                ],
+                "output": [
+                  "无返回值",
+                  "建议菜单内容被刷新",
+                ],
+                "effects": [
+                  "写入 #map-search-suggest-menu HTML",
+                  "根据 shouldOpen 控制菜单开闭",
+                ],
+              },
+              "handleSearchSubmit()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 #map-search-input 值",
+                ],
+                "output": [
+                  "无返回值",
+                  "坐标定位 / 图层切换 / 视角切换 / 名称搜索结果",
+                ],
+                "effects": [
+                  "修改 state.selectedZ / centerX / centerY / selectedEntityKey",
+                  "调用 renderMap() / applySelection() / switchToView() / switchToZ()",
+                ],
+              },
+            },
+          },
+
+          "UI_Selection_And_Hit_Testing": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/index.html",
+            ],
+            "input": [
+              "entity key",
+              "鼠标命中点 clientX / clientY",
+              "当前 renderIndex / renderGroups",
+            ],
+            "output": [
+              "当前选中项",
+              "穿透选择顺序",
+              "信息面板详情",
+              "定位后的中心点",
+            ],
+            "children": {
+              "applySelection(key, options = {})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "key:string",
+                  "options:{relayout?:boolean}",
+                ],
+                "output": [
+                  "无返回值",
+                  "选中态被应用到实体和信息面板",
+                ],
+                "effects": [
+                  "修改 state.selectedEntityKey",
+                  "给实体 DOM 添加/移除 active class",
+                ],
+              },
+              "clearSelection(options = {})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "options:{relayout?:boolean}",
+                ],
+                "output": [
+                  "无返回值",
+                  "选中态被清空",
+                ],
+                "effects": [
+                  "清空 state.selectedEntityKey",
+                  "调用 resetHitCycle()",
+                ],
+              },
+              "resetHitCycle()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                ],
+                "output": [
+                  "无返回值",
+                  "点击穿透循环状态被重置",
+                ],
+                "effects": [
+                  "写入 state.lastHitSig / state.lastHitIndex",
+                ],
+              },
+              "cycleSelectAtPoint(clientX, clientY)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "clientX:number",
+                  "clientY:number",
+                ],
+                "output": [
+                  "是否命中并成功切换选中项:boolean",
+                ],
+                "effects": [
+                  "更新 state.lastHitSig / lastHitIndex",
+                  "调用 applySelection(...)",
+                ],
+              },
+              "locateAtPoint(clientX, clientY)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "clientX:number",
+                  "clientY:number",
+                ],
+                "output": [
+                  "是否成功定位:boolean",
+                ],
+                "effects": [
+                  "修改 state.centerX / centerY",
+                  "调用 renderMap() / applySelection()",
+                ],
+              },
+            },
+          },
+
+          "UI_Event_Binding_And_User_IO": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/index.html",
+            ],
+            "input": [
+              "DOMReady",
+              "按钮点击",
+              "输入框事件",
+              "pointer 拖拽事件",
+              "window resize",
+            ],
+            "output": [
+              "完整事件网",
+              "用户动作到地图行为的映射",
+            ],
+            "children": {
+              "bindStaticEvents()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/index.html",
+                "input": [
+                  "无显式参数",
+                  "隐式使用 #toggle-map-btn / #refresh-map-btn / #locate-map-btn / #map-search-input / #map-render-container / $(window) 等 DOM 节点",
+                ],
+                "output": [
+                  "无返回值",
+                  "完整绑定搜索、折叠、刷新、切换、缩放、拖拽、单击、双击、resize 事件",
+                ],
+                "effects": [
+                  "注册大量 .spacetimeMap 命名空间事件处理器",
+                  "在交互中调用 renderMap() / handleSearchSubmit() / switchToBaseZ() / switchToScaleLevel() / switchToView() / zoomIn() / zoomOut() 等函数",
+                ],
+              },
+            },
+          },
+        },
+      },
+      "DataStructure": {
+        "node_type": "module",
+        "source_files": [
+          "src/无德地图/schema.js",
+          "src/无德地图/initvar.txt",
+          "src/无德地图/酒馆助手脚本-变量结构【无德地图】 (2).json",
+        ],
+        "input": [
+          "原始 stat_data",
+          "initvar 初始值文本",
+          "zod schema 构造调用",
+          "MVU schema 注册入口",
+        ],
+        "output": [
+          "可校验的地图变量结构",
+          "带默认值的字段约束",
+          "z 必须按 10 为步长分组的尺度规则",
+          "可导入的初始变量模板",
+        ],
+        "children": {
+          "Schema_Root_Assembly": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/schema.js",
+            ],
+            "input": [
+              "视角结构",
+              "基准层结构",
+              "环境结构",
+              "动物结构",
+            ],
+            "output": [
+              "根 Schema",
+              "所有顶层字段默认值",
+            ],
+            "children": {
+              "z.object({...}).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "四个顶层子 schema",
+                ],
+                "output": [
+                  "根级 Schema 对象",
+                  "根对象为空时的默认值 {}",
+                ],
+              },
+              "registerMvuSchema(Schema)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "Schema:ZodObject",
+                ],
+                "output": [
+                  "无返回值",
+                  "无德地图 Schema 被注册到 MVU 运行时",
+                ],
+                "effects": [
+                  "将当前 schema 暴露给 MVU 的变量校验/补全链路",
+                ],
+              },
+            },
+          },
+
+          "Schema_View_Record": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/schema.js",
+              "src/无德地图/initvar.txt",
+            ],
+            "input": [
+              "Record<视角名, 视角对象>",
+              "x/y/z/描述/svg 字段",
+            ],
+            "output": [
+              "带默认值与 z 倍数校验的视角记录",
+            ],
+            "children": {
+              "z.record(z.string().describe('视角名'), z.object(...).prefault({})).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "视角名 key schema",
+                  "视角 value schema",
+                ],
+                "output": [
+                  "视角记录 schema",
+                ],
+              },
+              "x: z.coerce.number().prefault(0)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "任意可转 number 的 x 值",
+                ],
+                "output": [
+                  "number 类型 x",
+                  "缺省时默认 0",
+                ],
+              },
+              "y: z.coerce.number().prefault(0)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "任意可转 number 的 y 值",
+                ],
+                "output": [
+                  "number 类型 y",
+                  "缺省时默认 0",
+                ],
+              },
+              "z: z.coerce.number().refine(...).prefault(0)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "任意可转 number 的 z 值",
+                ],
+                "output": [
+                  "number 类型 z",
+                  "只接受 10 的倍数作为基准尺度",
+                  "缺省时默认 0",
+                ],
+              },
+              "描述: z.string().prefault('暂无描述')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "描述文本:string",
+                ],
+                "output": [
+                  "标准化后的描述:string",
+                  "缺省时默认 '暂无描述'",
+                ],
+              },
+              "svg: z.string().prefault('<svg></svg>')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "svg 文本:string",
+                ],
+                "output": [
+                  "标准化后的 svg:string",
+                  "缺省时默认 '<svg></svg>'",
+                ],
+              },
+            },
+          },
+
+          "Schema_BaseLayer_Record": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/schema.js",
+              "src/无德地图/initvar.txt",
+            ],
+            "input": [
+              "Record<基准z, 基准层对象>",
+              "层名",
+              "待处理的跨层变化",
+            ],
+            "output": [
+              "基准层记录 schema",
+              "跨层变化任务字典",
+            ],
+            "children": {
+              "z.record(z.string().describe('基准z'), z.object(...).prefault({})).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "基准 z key schema",
+                  "基准层 value schema",
+                ],
+                "output": [
+                  "基准层记录 schema",
+                ],
+              },
+              "层名: z.string().prefault('未命名基准层')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "层名:string",
+                ],
+                "output": [
+                  "标准化层名:string",
+                  "缺省时默认 '未命名基准层'",
+                ],
+              },
+              "待处理的跨层变化: z.record(...).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "Record<任务ID, {名字, 描述, svg}>",
+                ],
+                "output": [
+                  "跨层变化任务字典",
+                  "缺省时默认空对象",
+                ],
+              },
+              "变化条目: z.object({名字, 描述, svg}).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "名字:string",
+                  "描述:string",
+                  "svg:string",
+                ],
+                "output": [
+                  "标准化后的跨层变化对象",
+                ],
+              },
+            },
+          },
+
+          "Schema_Environment_Record": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/schema.js",
+              "src/无德地图/initvar.txt",
+            ],
+            "input": [
+              "Record<z, Record<y, Record<x, 环境对象>>>",
+              "名字/描述/svg/待处理的坐标冲突 字段",
+            ],
+            "output": [
+              "三维坐标网格上的环境实体 schema",
+            ],
+            "children": {
+              "z.record(z.string().describe('z坐标'), z.record(...).prefault({})).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "z 维 record",
+                ],
+                "output": [
+                  "环境顶层 z 记录 schema",
+                ],
+              },
+              "z.record(z.string().describe('y坐标'), z.record(...).prefault({})).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "y 维 record",
+                ],
+                "output": [
+                  "环境第二层 y 记录 schema",
+                ],
+              },
+              "z.record(z.string().describe('x坐标'), z.object(...).prefault({})).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "x 维 record",
+                ],
+                "output": [
+                  "环境第三层 x 记录 schema",
+                ],
+              },
+              "名字: z.string().prefault('未知物品')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "名字:string",
+                ],
+                "output": [
+                  "标准化名字:string",
+                  "缺省时默认 '未知物品'",
+                ],
+              },
+              "描述: z.string().prefault('待更新')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "描述:string",
+                ],
+                "output": [
+                  "标准化描述:string",
+                  "缺省时默认 '待更新'",
+                ],
+              },
+              "svg: z.string().prefault('<svg></svg>')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "svg:string",
+                ],
+                "output": [
+                  "标准化 svg:string",
+                  "缺省时默认 '<svg></svg>'",
+                ],
+              },
+              "待处理的坐标冲突: z.record(...).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "Record<冲突ID, {名字, 描述, svg}>",
+                ],
+                "output": [
+                  "坐标冲突字典",
+                  "缺省时默认空对象",
+                ],
+              },
+            },
+          },
+
+          "Schema_Animal_Record": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/schema.js",
+              "src/无德地图/initvar.txt",
+            ],
+            "input": [
+              "Record<z, Record<y, Record<x, 动物对象>>>",
+              "名字/描述/svg代码数据 字段",
+            ],
+            "output": [
+              "三维坐标网格上的动物实体 schema",
+            ],
+            "children": {
+              "z.record(z.string().describe('z坐标'), z.record(...).prefault({})).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "动物 z 维 record",
+                ],
+                "output": [
+                  "动物顶层 z 记录 schema",
+                ],
+              },
+              "z.record(z.string().describe('y坐标'), z.record(...).prefault({})).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "动物 y 维 record",
+                ],
+                "output": [
+                  "动物第二层 y 记录 schema",
+                ],
+              },
+              "z.record(z.string().describe('x坐标'), z.object(...).prefault({})).prefault({})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "动物 x 维 record",
+                ],
+                "output": [
+                  "动物第三层 x 记录 schema",
+                ],
+              },
+              "名字: z.string().prefault('未知物品')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "名字:string",
+                ],
+                "output": [
+                  "标准化名字:string",
+                  "缺省时默认 '未知物品'",
+                ],
+              },
+              "描述: z.string().prefault('待更新')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "描述:string",
+                ],
+                "output": [
+                  "标准化描述:string",
+                  "缺省时默认 '待更新'",
+                ],
+              },
+              "svg代码数据: z.string().prefault('<svg></svg>')": {
+                "node_type": "leaf",
+                "source": "src/无德地图/schema.js",
+                "input": [
+                  "svg代码数据:string",
+                ],
+                "output": [
+                  "标准化后的 svg代码数据:string",
+                  "缺省时默认 '<svg></svg>'",
+                ],
+              },
+            },
+          },
+
+          "Initial_Value_Seed_Context": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/initvar.txt",
+            ],
+            "input": [
+              "[initvar] 文本中的默认视角、默认基准层、默认环境、默认动物",
+            ],
+            "output": [
+              "一份能和 schema 互相对齐的起始 stat_data 形状",
+            ],
+            "children": {
+              "说明": {
+                "node_type": "leaf",
+                "source": "src/无德地图/initvar.txt",
+                "input": [
+                  "初始 YAML-like 文本",
+                ],
+                "output": [
+                  "不是执行函数",
+                  "但它为 UI / Script 的首次运行提供合法初值",
+                ],
+              },
+            },
+          },
+        },
+      },
+      "Script": {
+        "node_type": "module",
+        "source_files": [
+          "src/无德地图/MapPlaceHoldImpl补齐.酒馆助手.js",
+          "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+          "src/无德地图/提示词条目/**/*",
+        ],
+        "input": [
+          "最新聊天楼层",
+          "脚本变量 settings",
+          "世界书条目",
+          "当前聊天变量",
+          "自定义 API 连接信息",
+          "酒馆事件 MESSAGE_RECEIVED / GENERATION_ENDED / VARIABLE_UPDATE_ENDED",
+        ],
+        "output": [
+          "补齐后的 <MapPlaceHoldImpl/> 标签",
+          "二次变量解析设置面板",
+          "模型列表与连接测试结果",
+          "条目预览结果",
+          "回写到最新楼层 data 的变量解析结果",
+        ],
+        "children": {
+          "MapPlaceHoldImpl_Tag_Guard": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/MapPlaceHoldImpl补齐.酒馆助手.js",
+            ],
+            "input": [
+              "最新楼层消息文本",
+              "手动或自动触发信号",
+            ],
+            "output": [
+              "必要时追加 MapPlaceHoldImpl 标签的楼层消息",
+            ],
+            "children": {
+              "ensureMapPlaceHoldTagAtEnd(messageText)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/MapPlaceHoldImpl补齐.酒馆助手.js",
+                "input": [
+                  "messageText:string|null|undefined",
+                ],
+                "output": [
+                  "若需要补齐则返回新消息文本:string",
+                  "若无需补齐则返回 null",
+                ],
+              },
+              "appendMapPlaceHoldTagToLatestMessage(options = {})": {
+                "node_type": "leaf",
+                "source": "src/无德地图/MapPlaceHoldImpl补齐.酒馆助手.js",
+                "input": [
+                  "options:{manual?:boolean}",
+                  "隐式读取 TavernHelper.getChatMessages('-1')",
+                ],
+                "output": [
+                  "Promise<void>",
+                  "必要时把最新楼层更新为含 <MapPlaceHoldImpl/> 的版本",
+                ],
+                "effects": [
+                  "调用 TavernHelper.setChatMessage(...)",
+                  "写入 syncingMapPlaceHoldTag",
+                  "输出 toastr / console.warn",
+                ],
+              },
+            },
+          },
+
+          "Secondary_Parser_Settings_And_Runtime": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+            ],
+            "input": [
+              "script variables.settings",
+              "默认设置对象",
+              "运行时状态 SECONDARY_PARSER_RUNTIME",
+            ],
+            "output": [
+              "当前生效设置",
+              "唯一脚本 DOM ID",
+              "运行状态文本",
+              "去重哈希",
+              "截断后的摘录文本",
+            ],
+            "children": {
+              "loadSecondaryParserSettings()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 getVariables({ type: 'script' })",
+                ],
+                "output": [
+                  "合并默认值后的 settings 对象",
+                ],
+              },
+              "saveSecondaryParserSettings(patch)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "patch:Partial<settings>",
+                ],
+                "output": [
+                  "保存后的完整 settings 对象",
+                ],
+                "effects": [
+                  "调用 updateVariablesWith(...) 写回脚本变量",
+                ],
+              },
+              "getSecondaryParserScriptDomId()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式调用 getScriptId() / getScriptName()",
+                ],
+                "output": [
+                  "脚本 DOM ID:string",
+                ],
+              },
+              "hashText(text)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "text:string",
+                ],
+                "output": [
+                  "稳定哈希字符串:string",
+                ],
+              },
+              "setSecondaryParserStatus(message)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "message:string",
+                ],
+                "output": [
+                  "无返回值",
+                  "runtime.last_status 被更新",
+                ],
+                "effects": [
+                  "写入 SECONDARY_PARSER_RUNTIME.last_status",
+                  "调用 refreshSecondaryParserPanel()",
+                ],
+              },
+              "isSecondaryParserGenerationEventSuppressed()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 suppress_generation_event_until",
+                ],
+                "output": [
+                  "是否仍处于抑制期:boolean",
+                ],
+              },
+              "truncateText(text, limit = 600)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "text:string",
+                  "limit:number",
+                ],
+                "output": [
+                  "截断后的文本:string",
+                ],
+              },
+            },
+          },
+
+          "Secondary_Parser_Entry_Filtering_And_Template_Rendering": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+              "src/无德地图/提示词条目/**/*",
+            ],
+            "input": [
+              "世界书条目",
+              "plot_keywords",
+              "update_keywords",
+              "目标回复文本",
+              "聊天变量",
+            ],
+            "output": [
+              "条目标签",
+              "plot/update 判定结果",
+              "渲染后的提示词",
+              "标准化后的 TargetReply 文本",
+            ],
+            "children": {
+              "getEntryLabel(entry)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "entry:世界书条目对象",
+                ],
+                "output": [
+                  "条目标签:string",
+                ],
+              },
+              "normalizeKeywords(value)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "value:string|string[]|unknown",
+                ],
+                "output": [
+                  "关键字数组:string[]",
+                ],
+              },
+              "matchesKeywordList(text, keywords)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "text:string",
+                  "keywords:string[]",
+                ],
+                "output": [
+                  "是否命中关键字:boolean",
+                ],
+              },
+              "isPlotEntry(entry, settings)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "entry:条目对象",
+                  "settings:settings",
+                ],
+                "output": [
+                  "是否应归类为 plot 条目:boolean",
+                ],
+              },
+              "isUpdateEntry(entry, settings)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "entry:条目对象",
+                  "settings:settings",
+                ],
+                "output": [
+                  "是否应归类为 update 条目:boolean",
+                ],
+              },
+              "normalizeTemplate(source)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "source:string",
+                ],
+                "output": [
+                  "兼容 lodash 模板标记后的字符串:string",
+                ],
+              },
+              "hasLodashTemplateSyntax(source)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "source:string",
+                ],
+                "output": [
+                  "是否包含模板语法:boolean",
+                ],
+              },
+              "buildTemplateGetvar(variables)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "variables:object",
+                ],
+                "output": [
+                  "getvar(path, option) 函数",
+                ],
+              },
+              "renderPromptTemplate(source, variables)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "source:string",
+                  "variables:object",
+                ],
+                "output": [
+                  "渲染后的 prompt:string",
+                ],
+              },
+              "buildTargetReplyContent(targetReply)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "targetReply:string",
+                ],
+                "output": [
+                  "包装成 <TargetReply> 的文本:string",
+                ],
+              },
+              "extractTargetReply(message)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "message:string",
+                ],
+                "output": [
+                  "清洗后的正文:string",
+                ],
+              },
+            },
+          },
+
+          "Secondary_Parser_Worldbook_Collection_And_Prompt_Assembly": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+              "src/无德地图/提示词条目/**/*",
+            ],
+            "input": [
+              "绑定的世界书名称",
+              "世界书条目内容",
+              "settings",
+              "目标回复",
+              "聊天变量",
+            ],
+            "output": [
+              "去重后的世界书名数组",
+              "待注入条目列表",
+              "system prompts",
+              "ordered_prompts",
+            ],
+            "children": {
+              "collectBoundWorldbookNames()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式读取角色卡主/附加世界书、聊天世界书、全局世界书",
+                ],
+                "output": [
+                  "去重后的世界书名数组:string[]",
+                ],
+              },
+              "collectSecondaryPromptEntries(settings)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "settings:settings",
+                ],
+                "output": [
+                  "Promise<promptEntries[]>",
+                  "每项含 worldbook / label / raw",
+                ],
+                "effects": [
+                  "读取 TavernHelper.getLorebookEntries(...)",
+                  "写入 SECONDARY_PARSER_RUNTIME.last_preview",
+                ],
+              },
+              "buildSecondarySystemPrompts(entries, settings, variables)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "entries:promptEntries[]",
+                  "settings:settings",
+                  "variables:object",
+                ],
+                "output": [
+                  "system prompt 字符串数组:string[]",
+                ],
+              },
+              "getSecondaryParserBuiltinPromptOrder(settings)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "settings:settings",
+                ],
+                "output": [
+                  "内置 prompt 顺序:string[]",
+                ],
+              },
+              "buildPromptMessages(entries, settings, targetReply, variables)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "entries:promptEntries[]",
+                  "settings:settings",
+                  "targetReply:string",
+                  "variables:object",
+                ],
+                "output": [
+                  "ordered_prompts:Array<string|{role,content}>",
+                ],
+              },
+            },
+          },
+
+          "Secondary_Parser_Panel_Read_Write_And_Visibility": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+            ],
+            "input": [
+              "面板 DOM",
+              "settings",
+              "runtime 状态",
+              "模型搜索关键字",
+            ],
+            "output": [
+              "面板当前值",
+              "模型下拉内容",
+              "状态文本与预览摘要",
+              "面板显示/隐藏状态",
+            ],
+            "children": {
+              "readPanelSettings()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 #mvu-secondary-parser-settings 表单控件",
+                ],
+                "output": [
+                  "当前面板 settings 对象",
+                ],
+              },
+              "applySettingsToPanel(settings)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "settings:settings",
+                ],
+                "output": [
+                  "无返回值",
+                  "表单值被回填",
+                ],
+                "effects": [
+                  "写入 checkbox / input / textarea 的值",
+                ],
+              },
+              "refreshSecondaryParserPanel()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 runtime 与面板 DOM",
+                ],
+                "output": [
+                  "无返回值",
+                  "状态、预览、结果摘录、模型列表视图被刷新",
+                ],
+                "effects": [
+                  "调用 syncTavernPresetOptions()",
+                  "必要时调用 renderModelPicker()",
+                ],
+              },
+              "getFilteredModelItems(query)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "query:string",
+                ],
+                "output": [
+                  "过滤后的模型列表:string[]",
+                ],
+              },
+              "renderModelPicker($panel)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "$panel:jQuery",
+                ],
+                "output": [
+                  "无返回值",
+                  "模型选择面板 DOM",
+                ],
+                "effects": [
+                  "写入 [data-role='model_picker'] HTML",
+                ],
+              },
+              "syncModelPickerButton($panel)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "$panel:jQuery",
+                ],
+                "output": [
+                  "无返回值",
+                  "模型按钮文案与面板开闭状态保持一致",
+                ],
+              },
+              "showModelPicker($panel)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "$panel:jQuery",
+                ],
+                "output": [
+                  "无返回值",
+                  "模型面板显示",
+                ],
+                "effects": [
+                  "调用 renderModelPicker() / syncModelPickerButton()",
+                ],
+              },
+              "hideModelPicker($panel)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "$panel:jQuery",
+                ],
+                "output": [
+                  "无返回值",
+                  "模型面板隐藏",
+                ],
+              },
+              "syncTavernPresetOptions($panel)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "$panel:jQuery",
+                ],
+                "output": [
+                  "无返回值",
+                  "world_info_before / world_info_after / user_input 选项的可用状态同步",
+                ],
+                "effects": [
+                  "切换 opacity / disabled 状态",
+                ],
+              },
+              "mountSecondaryParserPanel()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式读取 scriptDomId / 默认 settings / 运行时状态",
+                ],
+                "output": [
+                  "无返回值",
+                  "完整二次解析面板被挂载到 #extensions_settings2",
+                ],
+                "effects": [
+                  "向页面插入面板 DOM",
+                  "绑定 save/models/test_connection/preview/run 等按钮事件",
+                  "绑定文档级 mousedown 关闭模型选择器事件",
+                ],
+              },
+            },
+          },
+
+          "Secondary_Parser_API_Normalization_And_Model_Discovery": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+            ],
+            "input": [
+              "API URL",
+              "API Key",
+              "模型列表 HTTP 响应",
+              "JSON payload",
+            ],
+            "output": [
+              "标准化 URL",
+              "候选 /models URL 列表",
+              "解析出的模型名数组",
+              "可用于审查的错误细节",
+            ],
+            "children": {
+              "sanitizeApiUrlInput(apiurl)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "apiurl:string",
+                ],
+                "output": [
+                  "清洗后的 URL 文本:string",
+                ],
+              },
+              "toCanonicalHttpUrl(value)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "value:string",
+                ],
+                "output": [
+                  "标准化 URL:string",
+                ],
+              },
+              "normalizeOpenAiLikeApiUrl(apiurl)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "apiurl:string",
+                ],
+                "output": [
+                  "归一到 chat/completions 的 URL:string",
+                ],
+              },
+              "buildSecondaryParserCustomApi(settings)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "settings:settings",
+                ],
+                "output": [
+                  "{apiurl, key, model, source}",
+                ],
+              },
+              "normalizeModelList(models)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "models:any[]",
+                ],
+                "output": [
+                  "去重后的模型名数组:string[]",
+                ],
+              },
+              "splitApiUrlParts(apiurl)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "apiurl:string",
+                ],
+                "output": [
+                  "{base:string, search:string}",
+                ],
+              },
+              "buildModelListUrls(apiurl)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "apiurl:string",
+                ],
+                "output": [
+                  "候选模型列表 URL 数组:string[]",
+                ],
+              },
+              "collectModelArrays(payload, collector, depth = 0)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "payload:any",
+                  "collector:any[][]",
+                  "depth:number",
+                ],
+                "output": [
+                  "无返回值",
+                  "collector 被填充可能的模型数组",
+                ],
+              },
+              "extractModelIds(payload)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "payload:any",
+                ],
+                "output": [
+                  "模型 ID 数组:string[]",
+                ],
+              },
+              "getResponseErrorDetail(response, payload, text)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "response:Response",
+                  "payload:any",
+                  "text:string",
+                ],
+                "output": [
+                  "格式化后的 HTTP 错误详情:string",
+                ],
+              },
+              "getPayloadErrorDetail(payload)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "payload:any",
+                ],
+                "output": [
+                  "payload 内的错误详情:string",
+                ],
+              },
+              "buildModelListHeaderCandidates(key)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "key:string",
+                ],
+                "output": [
+                  "请求头候选数组:Array<{label, headers}>",
+                ],
+              },
+              "requestModelListFromUrlWithHeaders(url, headers)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "url:string",
+                  "headers:Record<string,string>",
+                ],
+                "output": [
+                  "Promise<string[]>",
+                  "指定鉴权方式下解析得到的模型列表",
+                ],
+              },
+              "requestModelListFromUrl(url, key)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "url:string",
+                  "key:string",
+                ],
+                "output": [
+                  "Promise<string[]>",
+                  "多种鉴权头尝试后的模型列表",
+                ],
+              },
+              "fetchModelListFromApi(settings)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "settings:settings",
+                ],
+                "output": [
+                  "Promise<{url:string, models:string[], via:'builtin'|'http'}>",
+                ],
+                "effects": [
+                  "可能调用内置 getModelList()",
+                  "也可能走手工 fetch /models 链路",
+                ],
+              },
+            },
+          },
+
+          "Secondary_Parser_Connection_Test_And_User_Actions": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+            ],
+            "input": [
+              "当前 settings",
+              "自定义 API 响应",
+              "面板按钮点击",
+            ],
+            "output": [
+              "连接测试结果",
+              "runtime.last_models",
+              "面板状态文本",
+              "预览条目统计结果",
+            ],
+            "children": {
+              "buildConnectionTestPrompts()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                ],
+                "output": [
+                  "只要求回复 OK 的 ordered_prompts",
+                ],
+              },
+              "isModelInList(model, models)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "model:string",
+                  "models:string[]",
+                ],
+                "output": [
+                  "是否命中模型列表:boolean",
+                ],
+              },
+              "testSecondaryParserConnection(settings)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "settings:settings",
+                ],
+                "output": [
+                  "Promise<连接测试结果对象>",
+                ],
+                "effects": [
+                  "会暂时写入 suppress_generation_event_until",
+                  "可能调用 generateRaw(...)",
+                  "失败时会回退到 fetchModelListFromApi(...)",
+                ],
+              },
+              "secondaryParserLoadModels()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式读取当前面板 settings",
+                ],
+                "output": [
+                  "Promise<void>",
+                  "模型列表被加载并显示",
+                ],
+                "effects": [
+                  "更新 runtime.last_models",
+                  "调用 showModelPicker()/hideModelPicker()",
+                  "输出 toastr / 状态文本",
+                ],
+              },
+              "secondaryParserTestConnection()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式读取当前面板 settings",
+                ],
+                "output": [
+                  "Promise<连接测试结果|null>",
+                ],
+                "effects": [
+                  "更新 runtime.last_models",
+                  "更新面板状态与提示",
+                ],
+              },
+              "secondaryParserPreviewEntries()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式读取当前面板 settings",
+                ],
+                "output": [
+                  "Promise<void>",
+                  "条目预览被刷新",
+                ],
+                "effects": [
+                  "调用 collectSecondaryPromptEntries(settings)",
+                  "输出 toastr / 状态文本",
+                ],
+              },
+            },
+          },
+
+          "Secondary_Parser_Generation_And_Writeback": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+            ],
+            "input": [
+              "settings",
+              "latest assistant message",
+              "清洗后的 targetReply",
+              "promptEntries",
+              "chat variables",
+            ],
+            "output": [
+              "generateRaw 配置",
+              "二次解析生成文本",
+              "回写到最新楼层的 nextMessageData",
+            ],
+            "children": {
+              "buildGenerateRawConfig(settings, orderedPrompts)": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "settings:settings",
+                  "orderedPrompts:array",
+                ],
+                "output": [
+                  "generateRaw 配置对象",
+                ],
+              },
+              "runSecondaryVariableParse({ manual, reason })": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "{manual:boolean, reason:string}",
+                  "隐式读取 settings / latest assistant message / chat variables / worldbook entries",
+                ],
+                "output": [
+                  "Promise<string|null>",
+                  "成功时返回二次解析文本",
+                ],
+                "effects": [
+                  "写入 SECONDARY_PARSER_RUNTIME.running / last_result_excerpt / self_applying / last_handled_key",
+                  "调用 generateRaw(...)",
+                  "调用 Mvu.parseMessage(...)",
+                  "调用 TavernHelper.setChatMessage({ data: nextMessageData }, ...)",
+                  "输出 toastr / 状态文本",
+                ],
+              },
+            },
+          },
+
+          "Secondary_Parser_Lifecycle_Buttons_And_Debug_API": {
+            "node_type": "subsystem",
+            "source_files": [
+              "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+            ],
+            "input": [
+              "按钮点击",
+              "GENERATION_ENDED 事件",
+              "VARIABLE_UPDATE_ENDED 事件",
+              "window 调试调用",
+            ],
+            "output": [
+              "脚本按钮",
+              "自动二次解析调度",
+              "旧按钮清理",
+              "window.MvuSecondaryParser 调试接口",
+            ],
+            "children": {
+              "bindSecondaryParserButtons()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                ],
+                "output": [
+                  "无返回值",
+                  "运行/预览按钮被创建并绑定",
+                ],
+                "effects": [
+                  "调用 appendInexistentScriptButtons(...)",
+                  "调用 eventOn(getButtonEvent(...), ...)",
+                ],
+              },
+              "removeLegacySecondaryParserButtons()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                ],
+                "output": [
+                  "无返回值",
+                  "旧版按钮被删除",
+                ],
+                "effects": [
+                  "从 #script_buttons / #scriptButtons / body 中移除旧按钮",
+                ],
+              },
+              "bindSecondaryParserLifecycle()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                  "隐式监听 tavern_events.GENERATION_ENDED 与 Mvu.events.VARIABLE_UPDATE_ENDED",
+                ],
+                "output": [
+                  "无返回值",
+                  "正文生成结束后可等待变量更新再自动触发二次解析",
+                ],
+                "effects": [
+                  "写入 awaiting_primary_update / awaiting_primary_deadline / self_applying",
+                  "必要时调用 runSecondaryVariableParse({ manual:false, reason:'after_primary_update' })",
+                ],
+              },
+              "exposeSecondaryParserDebugApi()": {
+                "node_type": "leaf",
+                "source": "src/无德地图/二次变量解析/二次变量解析.酒馆助手.js",
+                "input": [
+                  "无显式参数",
+                ],
+                "output": [
+                  "无返回值",
+                  "window.MvuSecondaryParser 调试对象",
+                ],
+                "effects": [
+                  "暴露 getSettings / setSettings / previewEntries / loadModels / testConnection / runNow / getRuntime",
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+}

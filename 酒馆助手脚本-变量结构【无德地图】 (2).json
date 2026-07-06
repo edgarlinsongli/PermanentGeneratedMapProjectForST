@@ -1,0 +1,17 @@
+{
+    "type":  "script",
+    "enabled":  true,
+    "name":  "变量结构【无德地图】",
+    "id":  "438420c1-d10e-4970-8f0b-97a5ab9d64f4",
+    "content":  "import { registerMvuSchema } from \u0027https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js\u0027;\n\nexport const Schema = z\n  .object({\n    视角: z\n      .record(\n        z.string().describe(\u0027视角名\u0027),\n        z\n          .object({\n            x: z.coerce.number().prefault(0),\n            y: z.coerce.number().prefault(0),\n            z: z.coerce\n              .number()\n              .refine(value =\u003e value % 10 === 0, {\n                message: \u0027视角.z 必须是 10 的倍数，缩放等级使用 z+0 到 z+9\u0027,\n              })\n              .prefault(0),\n            描述: z.string().prefault(\u0027暂无描述\u0027),\n            svg: z.string().prefault(\u0027\u003csvg\u003e\u003c/svg\u003e\u0027),\n          })\n          .prefault({}),\n      )\n      .prefault({}),\n\n    基准层: z\n      .record(\n        z.string().describe(\u0027基准z\u0027),\n        z\n          .object({\n            层名: z.string().prefault(\u0027未命名基准层\u0027),\n            待更新: z\n              .record(\n                z.string().describe(\u0027任务ID\u0027),\n                z\n                  .object({\n                    地点与变化: z.string().prefault(\u0027无\u0027),\n                  })\n                  .prefault({}),\n              )\n              .prefault({}),\n          })\n          .prefault({}),\n      )\n      .prefault({}),\n\n    环境: z\n      .record(\n        z.string().describe(\u0027z坐标\u0027),\n        z\n          .record(\n            z.string().describe(\u0027y坐标\u0027),\n            z\n              .record(\n                z.string().describe(\u0027x坐标\u0027),\n                z\n                  .object({\n                    名字: z.string().prefault(\u0027未知物品\u0027),\n                    描述: z.string().prefault(\u0027待更新\u0027),\n                    svg: z.string().prefault(\u0027\u003csvg\u003e\u003c/svg\u003e\u0027),\n                    待更新: z\n                      .record(\n                        z.string().describe(\u0027任务ID\u0027),\n                        z\n                          .object({\n                            地点与变化: z.string().prefault(\u0027无\u0027),\n                          })\n                          .prefault({}),\n                      )\n                      .prefault({}),\n                  })\n                  .prefault({}),\n              )\n              .prefault({}),\n          )\n          .prefault({}),\n      )\n      .prefault({}),\n\n    动物: z\n      .record(\n        z.string().describe(\u0027z坐标\u0027),\n        z\n          .record(\n            z.string().describe(\u0027y坐标\u0027),\n            z\n              .record(\n                z.string().describe(\u0027x坐标\u0027),\n                z\n                  .object({\n                    名字: z.string().prefault(\u0027未知物品\u0027),\n                    描述: z.string().prefault(\u0027待更新\u0027),\n                    svg代码数据: z.string().prefault(\u0027\u003csvg\u003e\u003c/svg\u003e\u0027),\n                  })\n                  .prefault({}),\n              )\n              .prefault({}),\n          )\n          .prefault({}),\n      )\n      .prefault({}),\n  })\n  .prefault({});\n\n$(() =\u003e {\n  registerMvuSchema(Schema);\n});\n",
+    "info":  "",
+    "button":  {
+                   "enabled":  true,
+                   "buttons":  [
+
+                               ]
+               },
+    "data":  {
+
+             }
+}

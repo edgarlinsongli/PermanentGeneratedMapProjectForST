@@ -1,0 +1,109 @@
+---
+<status_current_variable>
+<%_
+  const mapData = getvar('stat_data', { defaults: {} });
+  const filteredData = {};
+
+  for (const key in mapData) {
+    if (key !== '环境' && key !== '$环境') {
+      filteredData[key] = _.cloneDeep(mapData[key]);
+    }
+  }
+
+  const baselineRoot = filteredData['基准层'] || {};
+  for (const zKey in baselineRoot) {
+    delete baselineRoot[zKey]?.待处理的跨层变化;
+    delete baselineRoot[zKey]?.待更新;
+  }
+_%>
+<%_ if (Object.keys(filteredData).length > 0) { _%>
+[系统状态同步：当前的变量如下(Hint: x+1为向东一长度单位（默认为米）， y-1为向南)]
+<%= JSON.stringify(filteredData, null, 2) _%>
+<%_ } _%>
+
+环境：
+<%_
+const viewRoot = getvar('stat_data.视角', { defaults: {} }) || {};
+const viewNames = Object.keys(viewRoot).filter(name => {
+  const v = viewRoot[name];
+  return v && typeof v === 'object' && !Array.isArray(v)
+    && Number.isFinite(Number(v.x))
+    && Number.isFinite(Number(v.y))
+    && v.z !== undefined
+    && v.z !== null;
+});
+
+if (!viewNames.length) {
+} else {
+  for (const viewName of viewNames) {
+    const viewData = viewRoot[viewName] || {};
+    const envX = Number(viewData.x);
+    const envY = Number(viewData.y);
+    const envZ = Math.round(Number(viewData.z) / 10) * 10;
+
+    for (let n = 0; n <= 9; n++) {
+      const zKeyPart = String(Number(envZ) + n);
+      const view = Math.max(1, 10 - n*2);
+      const baseY = Math.round(envY / (10 ** n));
+      const baseX = Math.round(envX / (10 ** n));
+
+
+      if (getvar(`stat_data.环境.${zKeyPart}`) !== undefined) {
+        print(`    ${zKeyPart}:`);
+
+
+
+        for (let i = baseY - view; i <= baseY + view; i++) {
+          const yKey = String(i);
+
+          if (getvar(`stat_data.环境.${zKeyPart}.${yKey}`) !== undefined) {
+            print(`        ${yKey}:`);
+
+
+
+            for (let j = baseX - view; j <= baseX + view; j++) {
+              const xKey = String(j);
+
+              const key = `stat_data.环境.${zKeyPart}.${yKey}.${xKey}`;
+
+              if (getvar(key) !== undefined) {
+                const svg = getvar(`${key}.svg`);
+                const pendingConflicts = getvar(`${key}.待处理的坐标冲突`, { defaults: {} });
+                print(`            ${xKey}:`);
+                print(`                名字: ${getvar(`${key}.名字`)}`);
+                print(`                描述: ${getvar(`${key}.描述`)}`);
+                if (typeof svg === 'string' && svg.trim() && svg.trim() !== '<svg></svg>') {
+                  print(`                svg: ${svg}`);
+                }
+                if (
+                  pendingConflicts
+                  && typeof pendingConflicts === 'object'
+                  && !Array.isArray(pendingConflicts)
+                  && Object.keys(pendingConflicts).length > 0
+                ) {
+                  print('                待处理的坐标冲突:');
+                  for (const conflictId of Object.keys(pendingConflicts)) {
+                    const conflict = pendingConflicts[conflictId] || {};
+                    const conflictSvg = String(conflict.svg ?? '').trim();
+                    print(`                    ${conflictId}:`);
+                    print(`                        名字: ${String(conflict.名字 ?? '未命名冲突')}`);
+                    print(`                        描述: ${String(conflict.描述 ?? '无')}`);
+                    if (conflictSvg && conflictSvg !== '<svg></svg>') {
+                      print(`                        svg: ${conflictSvg}`);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+      }
+    }
+  }
+
+}
+
+_%>
+
+</status_current_variable>
