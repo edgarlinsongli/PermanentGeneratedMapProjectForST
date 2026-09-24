@@ -1,0 +1,307 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1900" viewBox="0 0 1800 1900" role="img" aria-labelledby="title desc">
+<title id="title">无德地图 System Overview</title><desc id="desc">三层 FWBS：一个系统、六个模块、十六个函数或模板片段。完整地图保留于酒馆 MVU 变量，提示词根据视角距离和尺度筛选环境细节；地图显示、命令保护、移动补图与二次解析依赖宿主事件和变量回写。共八条模块间数据关系，未验证宿主集成运行。</desc>
+<defs><marker id="flow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#15758b"/></marker><marker id="host" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#7b6899"/></marker></defs>
+<rect x="0" y="0" width="1800" height="1900" fill="#fff" stroke="#fff" rx="0"/>
+<text x="900" y="61" font-family="Microsoft YaHei,Arial,sans-serif" font-size="36" fill="#193a50" font-weight="700" text-anchor="middle" >无德地图 · System Overview</text>
+<text x="900" y="98" font-family="Microsoft YaHei,Arial,sans-serif" font-size="23" fill="#193a50" font-weight="400" text-anchor="middle" >PermanentGeneratedMapProjectForST</text>
+<text x="900" y="133" font-family="Microsoft YaHei,Arial,sans-serif" font-size="19" fill="#317267" font-weight="400" text-anchor="middle" >生成并复用地图  ·  按距离与尺度减少远处环境细节  ·  节省 AI 上下文</text>
+<g data-fwbs="1">
+<rect x="260" y="170" width="1280" height="1570" fill="#f0f7fa" stroke="#285668" rx="10"/>
+<text x="302" y="211" font-family="Microsoft YaHei,Arial,sans-serif" font-size="27" fill="#193a50" font-weight="700" text-anchor="start" >1  无德地图</text>
+<text x="302" y="244" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#193a50" font-weight="400" text-anchor="start" >完整地图持续保留；本轮只向 AI 提供选中的环境范围。远处细节省略，不因裁剪删除地图。</text>
+<text x="302" y="270" font-family="Microsoft YaHei,Arial,sans-serif" font-size="15" fill="#4e6779" font-weight="400" text-anchor="start" >输入 → 玩家事件、宿主变量与世界书、模型响应；输出 → 地图界面、裁剪上下文、消息与变量回写</text>
+<text x="302" y="294" font-family="Microsoft YaHei,Arial,sans-serif" font-size="15" fill="#4e6779" font-weight="400" text-anchor="start" >FWBS 仅第 1–3 层  ·  23 个节点  ·  宿主提供持久状态和事件；图中不包含独立后端服务器</text>
+<g data-fwbs="1.2">
+<rect x="300" y="330" width="545" height="402" fill="#fff" stroke="#79a6b7" rx="7"/>
+<rect x="301" y="331" width="543" height="44" fill="#d9edf3" stroke="#d9edf3" rx="6"/>
+<text x="315" y="359" font-family="Microsoft YaHei,Arial,sans-serif" font-size="21" fill="#193a50" font-weight="700" text-anchor="start" >1.2  地图显示与交互</text>
+<text x="315" y="396" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >渲染地图网格并处理搜索、视角切换、缩放与实体选择。</text>
+<text x="315" y="433" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输入  完整地图 ← 1.1；玩家操作；最新消息文本</text>
+<text x="315" y="453" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输出  地图与页面状态 → 玩家；显示标签 → 宿主</text>
+<g data-fwbs="1.2.1">
+<rect x="312" y="470" width="521" height="76" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="313" y="471" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="322" y="489" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.2.1  渲染地图</text>
+<line x1="580.5" y1="496" x2="580.5" y2="546" stroke="#bfd1dc"/>
+<text x="322" y="515" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >完整地图 ← 1.1</text>
+<text x="322" y="533" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >视角 / 缩放 ← 页面状态</text>
+<text x="590.5" y="515" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >地图 / 信息面板 → 玩家</text>
+</g>
+<g data-fwbs="1.2.2">
+<rect x="312" y="553" width="521" height="76" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="313" y="554" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="322" y="572" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.2.2  搜索与定位</text>
+<line x1="580.5" y1="579" x2="580.5" y2="629" stroke="#bfd1dc"/>
+<text x="322" y="598" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >坐标 / 名称 ← 玩家</text>
+<text x="322" y="616" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >mapData ← 1.1</text>
+<text x="590.5" y="598" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >定位 / 重绘 → 1.2.1</text>
+</g>
+<g data-fwbs="1.2.3">
+<rect x="312" y="636" width="521" height="76" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="313" y="637" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="322" y="655" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.2.3  补齐显示占位</text>
+<line x1="580.5" y1="662" x2="580.5" y2="712" stroke="#bfd1dc"/>
+<text x="322" y="681" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >最新 message ← 宿主</text>
+<text x="590.5" y="681" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >占位标签 → 消息文本</text>
+<text x="590.5" y="699" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >整条消息刷新 → 宿主</text>
+</g>
+</g>
+<g data-fwbs="1.1">
+<rect x="955" y="330" width="545" height="402" fill="#fff" stroke="#79a6b7" rx="7"/>
+<rect x="956" y="331" width="543" height="44" fill="#d9edf3" stroke="#d9edf3" rx="6"/>
+<text x="970" y="359" font-family="Microsoft YaHei,Arial,sans-serif" font-size="21" fill="#193a50" font-weight="700" text-anchor="start" >1.1  地图数据底座</text>
+<text x="970" y="396" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >注册并读取宿主stat_data中的完整地图状态，供UI与上下文选用。</text>
+<text x="970" y="433" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输入  Schema / 初始值 / 宿主完整 stat_data</text>
+<text x="970" y="453" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输出  已注册结构；地图 → 1.2；状态与视角 → 1.3</text>
+<g data-fwbs="1.1.1">
+<rect x="967" y="470" width="521" height="103" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="968" y="471" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="977" y="489" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.1.1  注册变量结构</text>
+<line x1="1235.5" y1="496" x2="1235.5" y2="573" stroke="#bfd1dc"/>
+<text x="977" y="515" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >Schema ← schema.js</text>
+<text x="977" y="533" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >就绪回调 ← 宿主</text>
+<text x="1245.5" y="515" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >结构约束 → MVU</text>
+</g>
+<g data-fwbs="1.1.2">
+<rect x="967" y="580" width="521" height="103" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="968" y="581" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="977" y="599" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.1.2  读取完整地图</text>
+<line x1="1235.5" y1="606" x2="1235.5" y2="683" stroke="#bfd1dc"/>
+<text x="977" y="625" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >完整 stat_data ← 宿主</text>
+<text x="1245.5" y="625" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >mapData / null → 1.2</text>
+</g>
+<text x="971" y="714" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#4e6779" font-weight="400" text-anchor="start" >完整地图由酒馆 / MVU 保存，非独立数据库。</text>
+</g>
+<g data-fwbs="1.3">
+<rect x="300" y="820" width="545" height="402" fill="#fff" stroke="#6caa96" rx="7"/>
+<rect x="301" y="821" width="543" height="44" fill="#d9eee3" stroke="#d9eee3" rx="6"/>
+<text x="315" y="849" font-family="Microsoft YaHei,Arial,sans-serif" font-size="21" fill="#193a50" font-weight="700" text-anchor="start" >1.3  分级提示词上下文</text>
+<text x="315" y="886" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >按视角和尺度筛选环境提示词；完整地图仍保留在宿主变量中。</text>
+<text x="315" y="923" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输入  完整状态 / 视角 ← 1.1；实际导入的模板</text>
+<text x="315" y="943" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输出  环境上下文 → 模型；渲染条目文本 → 1.6</text>
+<g data-fwbs="1.3.1">
+<rect x="312" y="960" width="521" height="76" fill="#fff" stroke="#6caa96" rx="3"/>
+<rect x="313" y="961" width="519" height="25" fill="#d9eee3" stroke="#d9eee3" rx="2"/>
+<text x="322" y="979" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.3.1  正文附近环境</text>
+<line x1="580.5" y1="986" x2="580.5" y2="1036" stroke="#bfd1dc"/>
+<text x="322" y="1005" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >全部视角 / 地图 ← 1.1</text>
+<text x="590.5" y="1005" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >十尺度附近格 → 正文 AI</text>
+<text x="590.5" y="1023" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >内联 EJS · 独立模板</text>
+</g>
+<g data-fwbs="1.3.2">
+<rect x="312" y="1043" width="521" height="76" fill="#fff" stroke="#6caa96" rx="3"/>
+<rect x="313" y="1044" width="519" height="25" fill="#d9eee3" stroke="#d9eee3" rx="2"/>
+<text x="322" y="1062" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.3.2  更新附近环境</text>
+<line x1="580.5" y1="1069" x2="580.5" y2="1119" stroke="#bfd1dc"/>
+<text x="322" y="1088" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >首个视角 / 地图 ← 1.1</text>
+<text x="590.5" y="1088" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >单层 21×21 格 → 更新 AI</text>
+<text x="590.5" y="1106" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >内联 EJS · 世界书 uid 5</text>
+</g>
+<g data-fwbs="1.3.3">
+<rect x="312" y="1126" width="521" height="76" fill="#fff" stroke="#6caa96" rx="3"/>
+<rect x="313" y="1127" width="519" height="25" fill="#d9eee3" stroke="#d9eee3" rx="2"/>
+<text x="322" y="1145" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.3.3  渲染变量模板</text>
+<line x1="580.5" y1="1152" x2="580.5" y2="1202" stroke="#bfd1dc"/>
+<text x="322" y="1171" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >模板 / 变量 ← 1.6</text>
+<text x="590.5" y="1171" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >条目文本 → 1.6</text>
+</g>
+</g>
+<g data-fwbs="1.4">
+<rect x="955" y="820" width="545" height="402" fill="#fff" stroke="#79a6b7" rx="7"/>
+<rect x="956" y="821" width="543" height="44" fill="#d9edf3" stroke="#d9edf3" rx="6"/>
+<text x="970" y="849" font-family="Microsoft YaHei,Arial,sans-serif" font-size="21" fill="#193a50" font-weight="700" text-anchor="start" >1.4  变量命令保护</text>
+<text x="970" y="886" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >在COMMAND_PARSED阶段修正路径、计算可见窗口并转存冲突。</text>
+<text x="970" y="923" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输入  待应用命令与状态 ← MVU / 1.6</text>
+<text x="970" y="943" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输出  改写命令 → MVU；更新结束事件 → 1.5</text>
+<g data-fwbs="1.4.1">
+<rect x="967" y="960" width="521" height="76" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="968" y="961" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="977" y="979" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.4.1  提取格级写入</text>
+<line x1="1235.5" y1="986" x2="1235.5" y2="1036" stroke="#bfd1dc"/>
+<text x="977" y="1005" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >父路径 / 对象 ← 命令</text>
+<text x="1245.5" y="1005" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >格级目标 → 命令回调</text>
+</g>
+<g data-fwbs="1.4.2">
+<rect x="967" y="1043" width="521" height="76" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="968" y="1044" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="977" y="1062" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.4.2  计算可见窗口</text>
+<line x1="1235.5" y1="1069" x2="1235.5" y2="1119" stroke="#bfd1dc"/>
+<text x="977" y="1088" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >各视角 ← 影子状态</text>
+<text x="1245.5" y="1088" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >可见窗口 → 冲突判断</text>
+</g>
+<g data-fwbs="1.4.3">
+<rect x="967" y="1126" width="521" height="76" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="968" y="1127" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="977" y="1145" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.4.3  转存坐标冲突</text>
+<line x1="1235.5" y1="1152" x2="1235.5" y2="1202" stroke="#bfd1dc"/>
+<text x="977" y="1171" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >候选 / 路径 ← 冲突判断</text>
+<text x="1245.5" y="1171" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >冲突集合命令 → MVU</text>
+</g>
+</g>
+<g data-fwbs="1.6">
+<rect x="300" y="1310" width="545" height="402" fill="#fff" stroke="#79a6b7" rx="7"/>
+<rect x="301" y="1311" width="543" height="44" fill="#d9edf3" stroke="#d9edf3" rx="6"/>
+<text x="315" y="1339" font-family="Microsoft YaHei,Arial,sans-serif" font-size="21" fill="#193a50" font-weight="700" text-anchor="start" >1.6  二次变量解析</text>
+<text x="315" y="1376" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >筛选世界书条目、组装请求、调用LLM解析并回写变量。</text>
+<text x="315" y="1413" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输入  条目 / 正文 / data / 设置；模板文本 ← 1.3</text>
+<text x="315" y="1433" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输出  模型请求；命令 → 1.4；消息 data → 1.1</text>
+<g data-fwbs="1.6.1">
+<rect x="312" y="1450" width="521" height="76" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="313" y="1451" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="322" y="1469" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.6.1  筛选世界书条目</text>
+<line x1="580.5" y1="1476" x2="580.5" y2="1526" stroke="#bfd1dc"/>
+<text x="322" y="1495" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >世界书 / 设置 ← 宿主</text>
+<text x="590.5" y="1495" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >选中条目 → 1.6.2</text>
+</g>
+<g data-fwbs="1.6.2">
+<rect x="312" y="1533" width="521" height="76" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="313" y="1534" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="322" y="1552" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.6.2  组装更新请求</text>
+<line x1="580.5" y1="1559" x2="580.5" y2="1609" stroke="#bfd1dc"/>
+<text x="322" y="1578" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >条目 / 正文 / 变量</text>
+<text x="322" y="1596" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >渲染文本 ← 1.3</text>
+<text x="590.5" y="1578" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >请求消息 → 1.6.3</text>
+</g>
+<g data-fwbs="1.6.3">
+<rect x="312" y="1616" width="521" height="76" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="313" y="1617" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="322" y="1635" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.6.3  生成解析并回写</text>
+<line x1="580.5" y1="1642" x2="580.5" y2="1692" stroke="#bfd1dc"/>
+<text x="322" y="1661" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >事件 / 正文 / data</text>
+<text x="322" y="1679" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >响应 ← 外部模型</text>
+<text x="590.5" y="1661" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >命令 → MVU / 1.4</text>
+<text x="590.5" y="1679" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >消息 data → 1.1 / 宿主</text>
+</g>
+</g>
+<g data-fwbs="1.5">
+<rect x="955" y="1310" width="545" height="402" fill="#fff" stroke="#79a6b7" rx="7"/>
+<rect x="956" y="1311" width="543" height="44" fill="#d9edf3" stroke="#d9edf3" rx="6"/>
+<text x="970" y="1339" font-family="Microsoft YaHei,Arial,sans-serif" font-size="21" fill="#193a50" font-weight="700" text-anchor="start" >1.5  移动后的补图</text>
+<text x="970" y="1376" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >检测视角移动并为同基准已有尺度补待生成占位格。</text>
+<text x="970" y="1413" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输入  新旧变量 / 移动视角 ← MVU 更新结束事件</text>
+<text x="970" y="1433" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#4e6779" font-weight="400" text-anchor="start" >输出  待生成占位 → 1.1 宿主状态；补格计数</text>
+<g data-fwbs="1.5.1">
+<rect x="967" y="1450" width="521" height="103" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="968" y="1451" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="977" y="1469" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.5.1  检测视角移动</text>
+<line x1="1235.5" y1="1476" x2="1235.5" y2="1553" stroke="#bfd1dc"/>
+<text x="977" y="1495" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >新旧变量 ← MVU 事件</text>
+<text x="1245.5" y="1495" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >移动视角名 → 1.5.2</text>
+</g>
+<g data-fwbs="1.5.2">
+<rect x="967" y="1560" width="521" height="103" fill="#fff" stroke="#79a6b7" rx="3"/>
+<rect x="968" y="1561" width="519" height="25" fill="#eef5f8" stroke="#eef5f8" rx="2"/>
+<text x="977" y="1579" font-family="Microsoft YaHei,Arial,sans-serif" font-size="16" fill="#193a50" font-weight="700" text-anchor="start" >1.5.2  填充待生成格</text>
+<line x1="1235.5" y1="1586" x2="1235.5" y2="1663" stroke="#bfd1dc"/>
+<text x="977" y="1605" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >视角 / 地图 ← 事件回调</text>
+<text x="1245.5" y="1605" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >待生成格 → 1.1 / 宿主</text>
+<text x="1245.5" y="1623" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#355268" font-weight="400" text-anchor="start" >补格计数 → 状态提示</text>
+</g>
+<text x="971" y="1694" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#4e6779" font-weight="400" text-anchor="start" >此阶段只补占位，实际内容仍由后续模型更新。</text>
+</g>
+<g data-flow="8" data-source="1.6" data-target="1.1" data-status="source" data-via="host">
+<path d="M300,1670 L277,1670 L277,313 L1435,313 L1435,330" fill="none" stroke="#7b6899" stroke-width="2.4" stroke-dasharray="8 5" marker-end="url(#host)"/>
+<g transform="translate(283 1060) rotate(-90)">
+<rect x="-110.0" y="-14" width="220" height="23" fill="#f0f7fa" stroke="#f0f7fa" rx="3"/>
+<text x="0" y="3" font-family="Microsoft YaHei,Arial,sans-serif" font-size="12" fill="#7b6899" font-weight="500" text-anchor="middle" >消息 data 经宿主回写</text>
+</g>
+</g>
+<g data-flow="7" data-source="1.5" data-target="1.1" data-status="source" data-via="host">
+<path d="M1500,1550 L1522,1550 L1522,590 L1500,590" fill="none" stroke="#7b6899" stroke-width="2.4" stroke-dasharray="8 5" marker-end="url(#host)"/>
+<g transform="translate(1529 1080) rotate(-90)">
+<rect x="-112.5" y="-14" width="225" height="23" fill="#f0f7fa" stroke="#f0f7fa" rx="3"/>
+<text x="0" y="3" font-family="Microsoft YaHei,Arial,sans-serif" font-size="12" fill="#7b6899" font-weight="500" text-anchor="middle" >待生成占位 → 宿主状态</text>
+</g>
+</g>
+<g data-flow="1" data-source="1.1" data-target="1.2" data-status="source" data-via="data">
+<path d="M955,490 L845,490" fill="none" stroke="#15758b" stroke-width="2.4"  marker-end="url(#flow)"/>
+<rect x="852.0" y="475.0" width="96" height="30" fill="#fff" stroke="#15758b" rx="5"/>
+<text x="900" y="494.0" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#15758b" font-weight="500" text-anchor="middle" >完整地图</text>
+</g>
+<g data-flow="2" data-source="1.1" data-target="1.3" data-status="source" data-via="data">
+<path d="M955,675 L898,675 L898,875 L845,875" fill="none" stroke="#15758b" stroke-width="2.4"  marker-end="url(#flow)"/>
+<rect x="835.0" y="760.0" width="126" height="30" fill="#fff" stroke="#15758b" rx="5"/>
+<text x="898" y="779.0" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#15758b" font-weight="500" text-anchor="middle" >状态 + 视角</text>
+</g>
+<g data-flow="3" data-source="1.3" data-target="1.6" data-status="source" data-via="data">
+<path d="M535,1222 L535,1310" fill="none" stroke="#15758b" stroke-width="2.4"  marker-end="url(#flow)"/>
+<rect x="425.0" y="1251.0" width="220" height="30" fill="#fff" stroke="#15758b" rx="5"/>
+<text x="535" y="1270.0" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#15758b" font-weight="500" text-anchor="middle" >渲染后的条目文本</text>
+</g>
+<g data-flow="4" data-source="1.6" data-target="1.4" data-status="source" data-via="host">
+<path d="M845,1450 L900,1450 L900,1120 L955,1120" fill="none" stroke="#7b6899" stroke-width="2.4" stroke-dasharray="8 5" marker-end="url(#host)"/>
+<rect x="852.0" y="1251.0" width="96" height="30" fill="#fff" stroke="#7b6899" rx="5"/>
+<text x="900" y="1270.0" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#7b6899" font-weight="500" text-anchor="middle" >待应用命令</text>
+</g>
+<g data-flow="5" data-source="1.4" data-target="1.1" data-status="source" data-via="host">
+<path d="M1220,820 L1220,732" fill="none" stroke="#7b6899" stroke-width="2.4" stroke-dasharray="8 5" marker-end="url(#host)"/>
+<rect x="1100.0" y="761.0" width="240" height="30" fill="#fff" stroke="#7b6899" rx="5"/>
+<text x="1220" y="780.0" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#7b6899" font-weight="500" text-anchor="middle" >改写命令 → MVU 应用</text>
+</g>
+<g data-flow="6" data-source="1.4" data-target="1.5" data-status="source" data-via="host">
+<path d="M1220,1222 L1220,1310" fill="none" stroke="#7b6899" stroke-width="2.4" stroke-dasharray="8 5" marker-end="url(#host)"/>
+<rect x="1095.0" y="1251.0" width="250" height="30" fill="#fff" stroke="#7b6899" rx="5"/>
+<text x="1220" y="1270.0" font-family="Microsoft YaHei,Arial,sans-serif" font-size="13" fill="#7b6899" font-weight="500" text-anchor="middle" >MVU 新旧变量 / 更新结束</text>
+</g>
+</g>
+<text x="25" y="279" font-family="Microsoft YaHei,Arial,sans-serif" font-size="15" fill="#193a50" font-weight="700" text-anchor="start" >输入来源 / 外部依赖</text>
+<text x="1580" y="279" font-family="Microsoft YaHei,Arial,sans-serif" font-size="15" fill="#193a50" font-weight="700" text-anchor="start" >输出 / 使用者</text>
+<rect x="20" y="330" width="210" height="255" fill="#f3f8fa" stroke="#94b6c4" rx="7"/>
+<text x="34" y="359" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#214b5b" font-weight="700" text-anchor="start" >玩家 / 使用者</text>
+<text x="34" y="406" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >故事输入</text>
+<text x="34" y="429" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >搜索 / 点击 / 拖拽</text>
+<text x="34" y="452" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >切换视角 / 尺度</text>
+<text x="34" y="475" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >二次解析设置</text>
+<path d="M230 457.5H260" stroke="#15758b" stroke-width="2" fill="none" marker-end="url(#flow)"/>
+<rect x="20" y="685" width="210" height="285" fill="#f3f8fa" stroke="#94b6c4" rx="7"/>
+<text x="34" y="714" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#214b5b" font-weight="700" text-anchor="start" >酒馆 / MVU 宿主</text>
+<text x="34" y="761" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >完整 stat_data</text>
+<text x="34" y="784" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >世界书与提示词</text>
+<text x="34" y="807" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >消息文本 / data</text>
+<text x="34" y="830" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >生成与变量更新事件</text>
+<path d="M230 827.5H260" stroke="#15758b" stroke-width="2" fill="none" marker-end="url(#flow)"/>
+<rect x="20" y="1090" width="210" height="280" fill="#f3f8fa" stroke="#94b6c4" rx="7"/>
+<text x="34" y="1119" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#214b5b" font-weight="700" text-anchor="start" >外部模型</text>
+<text x="34" y="1166" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >正文与变量指令</text>
+<text x="34" y="1189" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >地图名字 / 描述</text>
+<text x="34" y="1212" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >SVG 等地图内容</text>
+<text x="34" y="1235" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >调用经宿主完成</text>
+<path d="M230 1230.0H260" stroke="#15758b" stroke-width="2" fill="none" marker-end="url(#flow)"/>
+<rect x="20" y="1480" width="210" height="220" fill="#f3f8fa" stroke="#94b6c4" rx="7"/>
+<text x="34" y="1509" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#214b5b" font-weight="700" text-anchor="start" >源码范围</text>
+<text x="34" y="1556" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >主体：index.html</text>
+<text x="34" y="1579" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >结构与宿主脚本</text>
+<text x="34" y="1602" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >未运行酒馆集成</text>
+<rect x="1580" y="330" width="200" height="255" fill="#f3f8fa" stroke="#94b6c4" rx="7"/>
+<text x="1594" y="359" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#214b5b" font-weight="700" text-anchor="start" >玩家看到地图</text>
+<text x="1594" y="406" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >缩放与多尺度</text>
+<text x="1594" y="429" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >地点搜索 / 定位</text>
+<text x="1594" y="452" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >实体与视角信息</text>
+<text x="1594" y="475" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >UI 雾效属显示逻辑</text>
+<path d="M1540 457.5H1580" stroke="#15758b" stroke-width="2" fill="none" marker-end="url(#flow)"/>
+<rect x="1580" y="685" width="200" height="305" fill="#f3f8fa" stroke="#94b6c4" rx="7"/>
+<text x="1594" y="714" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#214b5b" font-weight="700" text-anchor="start" >AI 读取上下文</text>
+<text x="1594" y="761" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >附近环境保留细节</text>
+<text x="1594" y="784" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >更远处用粗尺度</text>
+<text x="1594" y="807" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >窗口外环境不发送</text>
+<text x="1594" y="830" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >非环境数据未全面裁剪</text>
+<text x="1594" y="853" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >实际取决导入模板</text>
+<path d="M1540 837.5H1580" stroke="#15758b" stroke-width="2" fill="none" marker-end="url(#flow)"/>
+<rect x="1580" y="1090" width="200" height="280" fill="#f3f8fa" stroke="#94b6c4" rx="7"/>
+<text x="1594" y="1119" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#214b5b" font-weight="700" text-anchor="start" >宿主保存与刷新</text>
+<text x="1594" y="1166" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >变量更新命令</text>
+<text x="1594" y="1189" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >消息 data 回写</text>
+<text x="1594" y="1212" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >待生成格与冲突记录</text>
+<text x="1594" y="1235" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >显示标记写入 message</text>
+<path d="M1540 1230.0H1580" stroke="#15758b" stroke-width="2" fill="none" marker-end="url(#flow)"/>
+<rect x="1580" y="1480" width="200" height="220" fill="#f3f8fa" stroke="#94b6c4" rx="7"/>
+<text x="1594" y="1509" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#214b5b" font-weight="700" text-anchor="start" >文档依据</text>
+<text x="1594" y="1556" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >保留旧 FWBS 主稿</text>
+<text x="1594" y="1579" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >源码新增职责映射</text>
+<text x="1594" y="1602" font-family="Microsoft YaHei,Arial,sans-serif" font-size="14" fill="#355268" font-weight="400" text-anchor="start" >原 README 图片保留</text>
+<rect x="260" y="1770" width="1280" height="108" fill="#fff" stroke="#b4c7d7" rx="6"/>
+<text x="282" y="1798" font-family="Microsoft YaHei,Arial,sans-serif" font-size="18" fill="#193a50" font-weight="700" text-anchor="start" >读图说明</text>
+<text x="282" y="1824" font-family="Microsoft YaHei,Arial,sans-serif" font-size="15" fill="#193a50" font-weight="400" text-anchor="start" >表内左侧为输入 / 来源，右侧为输出 / 去向。实线表示数据读取或返回；紫色虚线表示经宿主事件或消息 API 的更新关系。</text>
+<text x="282" y="1847" font-family="Microsoft YaHei,Arial,sans-serif" font-size="15" fill="#193a50" font-weight="400" text-anchor="start" >绿色模块突出“完整地图 → 本轮环境视图”。正文与更新模板范围不同；集成守卫与拆分脚本不代表必须同时启用。</text>
+<text x="282" y="1870" font-family="Microsoft YaHei,Arial,sans-serif" font-size="15" fill="#193a50" font-weight="400" text-anchor="start" >8 条模块关系表达数据依赖，不规定脚本加载顺序。详见 Design Documentation 的函数证据、模板差异与已知限制。</text>
+</svg>

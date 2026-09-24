@@ -1,0 +1,1202 @@
+{
+  "title": "无德地图",
+  "scope": "基于 PermanentGeneratedMapProjectForST 源码的三层 FWBS 设计文档，覆盖地图数据底座、显示交互、分级提示词上下文、变量命令保护、移动补图与二次变量解析；区分完整持久状态、本次提示词发送视图与外部宿主依赖。",
+  "numberingNote": "旧 FWBS 采用命名章节，没有数字编号。本总览新增根 1、六个模块 1.x 和末级函数/模板片段 1.x.y；DES.<FWBS ID>.1 对应设计条目。保留旧细粒度文件，并用 legacyRefs 记录名称映射。",
+  "baseline": "9585ed67f38e045c5445ff4be4265a2742bfeb23",
+  "nodes": [
+    {
+      "id": "1",
+      "parent": null,
+      "title": "无德地图",
+      "purpose": "生成可复用地图，向AI按距离裁剪远处环境细节以节省上下文。",
+      "inputs": [
+        {
+          "name": "玩家交互与故事输入",
+          "source": "玩家/使用者"
+        },
+        {
+          "name": "酒馆/MVU变量与世界书",
+          "source": "酒馆/MVU宿主"
+        },
+        {
+          "name": "外部LLM响应",
+          "source": "外部模型服务"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "地图UI供用户读取",
+          "target": "用户"
+        },
+        {
+          "name": "裁剪后的环境上下文",
+          "target": "模型"
+        },
+        {
+          "name": "命令与变量回写",
+          "target": "酒馆/MVU宿主"
+        }
+      ],
+      "evidence": [
+        "schema.js:109",
+        "index.html:1977",
+        "二次变量解析/二次变量解析.酒馆助手.js:1205"
+      ],
+      "symbol": "PermanentGeneratedMapProjectForST",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "玩家交互与故事输入",
+        "酒馆/MVU变量与世界书"
+      ],
+      "diagramOutputs": [
+        "地图UI供用户读取",
+        "裁剪后的环境上下文"
+      ],
+      "desId": "DES.1.1",
+      "legacyRefs": [
+        "旧主稿：无德地图_FWBS_前后端_思维导图.md / 前端、后端"
+      ]
+    },
+    {
+      "id": "1.1",
+      "parent": "1",
+      "title": "地图数据底座",
+      "purpose": "注册并读取宿主stat_data中的完整地图状态，供UI与上下文选用。",
+      "inputs": [
+        {
+          "name": "Schema / 开局数据",
+          "source": "schema.js / initvar.txt"
+        },
+        {
+          "name": "完整 stat_data / 变量更新结果",
+          "source": "酒馆/MVU 宿主；1.4 / 1.5 / 1.6 的宿主回写"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "已注册的结构约束",
+          "target": "MVU 宿主"
+        },
+        {
+          "name": "完整地图数据",
+          "target": "1.2"
+        },
+        {
+          "name": "完整状态与视角坐标",
+          "target": "1.3"
+        }
+      ],
+      "evidence": [
+        "schema.js:3",
+        "schema.js:108",
+        "index.html:558"
+      ],
+      "symbol": "registerMvuSchema/getMapData",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "初始数据与schema",
+        "宿主变量"
+      ],
+      "diagramOutputs": [
+        "MvuSchema",
+        "完整mapData"
+      ],
+      "desId": "DES.1.1.1",
+      "legacyRefs": [
+        "旧主稿：后端 / 数据结构与初始化模板；前端 / 地图数据标准化"
+      ]
+    },
+    {
+      "id": "1.1.1",
+      "parent": "1.1",
+      "title": "注册变量结构",
+      "purpose": "以 Zod 定义四类地图变量，在页面就绪时向 MVU 注册结构。",
+      "inputs": [
+        {
+          "name": "四类根结构 Schema",
+          "source": "schema.js 的 Zod 构造链"
+        },
+        {
+          "name": "页面就绪回调",
+          "source": "宿主页面"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "结构注册调用 / Schema 约束",
+          "target": "外部 registerMvuSchema 工具 / MVU"
+        }
+      ],
+      "evidence": [
+        "schema.js:3",
+        "schema.js:14",
+        "schema.js:31",
+        "schema.js:58",
+        "schema.js:83",
+        "schema.js:108",
+        "schema.js:109"
+      ],
+      "symbol": "schema.js 的 $ 就绪回调 → registerMvuSchema(Schema)",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "Schema ← schema.js",
+        "就绪回调 ← 宿主"
+      ],
+      "diagramOutputs": [
+        "结构约束 → MVU"
+      ],
+      "desId": "DES.1.1.1.1",
+      "legacyRefs": [
+        "旧主稿：后端 / 数据结构与初始化模板；前端 / 地图数据标准化"
+      ]
+    },
+    {
+      "id": "1.1.2",
+      "parent": "1.1",
+      "title": "读取完整地图",
+      "purpose": "读取宿主 stat_data；仅在值为普通对象时返回地图，否则返回 null。",
+      "inputs": [
+        {
+          "name": "getAllVariables().stat_data",
+          "source": "酒馆/MVU 宿主"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "mapData 对象或 null",
+          "target": "1.2 的地图读取调用者"
+        }
+      ],
+      "evidence": [
+        "index.html:506",
+        "index.html:558",
+        "index.html:575",
+        "index.html:753"
+      ],
+      "symbol": "getMapData",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "完整 stat_data ← 宿主"
+      ],
+      "diagramOutputs": [
+        "mapData / null → 1.2"
+      ],
+      "desId": "DES.1.1.2.1",
+      "legacyRefs": [
+        "旧主稿：后端 / 数据结构与初始化模板；前端 / 地图数据标准化"
+      ]
+    },
+    {
+      "id": "1.2",
+      "parent": "1",
+      "title": "地图显示与交互",
+      "purpose": "渲染地图网格并处理搜索、视角切换、缩放与实体选择。",
+      "inputs": [
+        {
+          "name": "完整 mapData",
+          "source": "1.1"
+        },
+        {
+          "name": "点击、拖拽、搜索、缩放事件",
+          "source": "玩家 / 宿主页面"
+        },
+        {
+          "name": "最新消息文本 / MESSAGE_RECEIVED",
+          "source": "TavernHelper / 宿主事件"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "可交互地图和选中信息",
+          "target": "玩家"
+        },
+        {
+          "name": "页面视图状态",
+          "target": "getState() 单例"
+        },
+        {
+          "name": "含地图显示标记的 message 文本",
+          "target": "宿主消息"
+        }
+      ],
+      "evidence": [
+        "index.html:1163",
+        "index.html:1579",
+        "MapPlaceHoldImpl补齐.酒馆助手.js:18"
+      ],
+      "symbol": "renderMap/handleSearchSubmit/appendMapPlaceHoldTagToLatestMessage",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "完整mapData",
+        "用户交互事件"
+      ],
+      "diagramOutputs": [
+        "地图UI视图",
+        "选中实体与视图状态"
+      ],
+      "desId": "DES.1.2.1",
+      "legacyRefs": [
+        "旧主稿：前端 / 渲染链、导航与搜索、选择与命中测试；后端 / 数据处理脚本与回写链"
+      ]
+    },
+    {
+      "id": "1.2.1",
+      "parent": "1.2",
+      "title": "渲染地图",
+      "purpose": "渲染网格、雾效、实体与选中信息，含缩放雾效逻辑。",
+      "inputs": [
+        {
+          "name": "完整 mapData",
+          "source": "getMapData / 1.1.2"
+        },
+        {
+          "name": "当前视角 / z / 缩放 / 中心",
+          "source": "页面 state"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "工具栏、网格、雾效、实体、信息面板",
+          "target": "页面 DOM / 玩家"
+        }
+      ],
+      "evidence": [
+        "index.html:846",
+        "index.html:879",
+        "index.html:1163",
+        "index.html:1307",
+        "index.html:1374",
+        "index.html:1405",
+        "index.html:1429"
+      ],
+      "symbol": "renderMap",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "完整地图 ← 1.1",
+        "视角 / 缩放 ← 页面状态"
+      ],
+      "diagramOutputs": [
+        "地图 / 信息面板 → 玩家"
+      ],
+      "desId": "DES.1.2.1.1",
+      "legacyRefs": [
+        "旧主稿：前端 / 渲染链、导航与搜索、选择与命中测试；后端 / 数据处理脚本与回写链"
+      ]
+    },
+    {
+      "id": "1.2.2",
+      "parent": "1.2",
+      "title": "搜索与定位",
+      "purpose": "解析坐标名/视角/图层/实体并定位视图。",
+      "inputs": [
+        {
+          "name": "搜索框文本",
+          "source": "玩家"
+        },
+        {
+          "name": "完整 mapData / 页面 state",
+          "source": "1.1.2 / getState"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "中心坐标、图层、视角或选中实体",
+          "target": "页面 state / 1.2.1 重绘"
+        }
+      ],
+      "evidence": [
+        "index.html:1307",
+        "index.html:1374",
+        "index.html:1579",
+        "index.html:1657"
+      ],
+      "symbol": "handleSearchSubmit",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "坐标 / 名称 ← 玩家",
+        "mapData ← 1.1"
+      ],
+      "diagramOutputs": [
+        "定位 / 重绘 → 1.2.1"
+      ],
+      "desId": "DES.1.2.2.1",
+      "legacyRefs": [
+        "旧主稿：前端 / 渲染链、导航与搜索、选择与命中测试；后端 / 数据处理脚本与回写链"
+      ]
+    },
+    {
+      "id": "1.2.3",
+      "parent": "1.2",
+      "title": "补齐显示占位",
+      "purpose": "在最新消息追加MapPlaceHold标记，不改地图数据。",
+      "inputs": [
+        {
+          "name": "manual 标志 / 消息事件",
+          "source": "按钮 / MESSAGE_RECEIVED"
+        },
+        {
+          "name": "最新消息文本",
+          "source": "TavernHelper.getChatMessages"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "按需添加 <MapPlaceHoldImpl/> 的 message 文本",
+          "target": "TavernHelper.setChatMessage"
+        },
+        {
+          "name": "refresh: all",
+          "target": "宿主消息视图"
+        }
+      ],
+      "evidence": [
+        "MapPlaceHoldImpl补齐.酒馆助手.js:6",
+        "MapPlaceHoldImpl补齐.酒馆助手.js:18",
+        "MapPlaceHoldImpl补齐.酒馆助手.js:43",
+        "MapPlaceHoldImpl补齐.酒馆助手.js:73"
+      ],
+      "symbol": "appendMapPlaceHoldTagToLatestMessage",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "最新 message ← 宿主"
+      ],
+      "diagramOutputs": [
+        "占位标签 → 消息文本",
+        "整条消息刷新 → 宿主"
+      ],
+      "desId": "DES.1.2.3.1",
+      "legacyRefs": [
+        "旧主稿：前端 / 渲染链、导航与搜索、选择与命中测试；后端 / 数据处理脚本与回写链"
+      ]
+    },
+    {
+      "id": "1.3",
+      "parent": "1",
+      "title": "分级提示词上下文",
+      "purpose": "按视角和尺度筛选环境提示词；完整地图仍保留在宿主变量中。",
+      "inputs": [
+        {
+          "name": "完整 stat_data / 视角坐标",
+          "source": "1.1 的宿主状态，经 getvar 或聊天变量快照读取"
+        },
+        {
+          "name": "实际导入的世界书条目 / 模板",
+          "source": "酒馆世界书"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "按模板选择的环境上下文",
+          "target": "正文或更新模型请求"
+        },
+        {
+          "name": "渲染后的条目字符串",
+          "target": "1.6"
+        }
+      ],
+      "evidence": [
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:4",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:7",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:21",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:26",
+        "二次变量解析/二次变量解析.酒馆助手.js:119"
+      ],
+      "symbol": "plot模板/update模板/renderPromptTemplate",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "完整stat_data与视角",
+        "宿主世界书getvar"
+      ],
+      "diagramOutputs": [
+        "按距离分级的环境文本",
+        "渲染后的条目文本"
+      ],
+      "desId": "DES.1.3.1",
+      "legacyRefs": [
+        "旧主稿：后端 / AI 提示词条目筛选与模板渲染；新增明确列出正文和更新模板差异"
+      ]
+    },
+    {
+      "id": "1.3.1",
+      "parent": "1.3",
+      "title": "正文附近环境",
+      "purpose": "独立plot模板EJS片段，循环十尺度输出附近已有环境格。",
+      "inputs": [
+        {
+          "name": "完整 stat_data",
+          "source": "宿主 getvar"
+        },
+        {
+          "name": "所有合法视角的 x/y/z",
+          "source": "stat_data.视角"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "十尺度方形窗口中的已有环境格",
+          "target": "正文提示词"
+        },
+        {
+          "name": "非环境数据副本 / 省略部分基准层任务",
+          "target": "正文提示词"
+        }
+      ],
+      "evidence": [
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:4",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:7",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:13",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:21",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:26",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:42",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:44",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:46",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:47",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:48",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:56",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:64",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:70",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:73",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:74",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:75",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:78"
+      ],
+      "symbol": "独立 [mvu_plot]变量列表.txt 的内联 EJS 模板片段（无独立命名函数）",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "全部视角 / 地图 ← 1.1"
+      ],
+      "diagramOutputs": [
+        "十尺度附近格 → 正文 AI",
+        "内联 EJS · 独立模板"
+      ],
+      "desId": "DES.1.3.1.1",
+      "legacyRefs": [
+        "旧主稿：后端 / AI 提示词条目筛选与模板渲染；新增明确列出正文和更新模板差异"
+      ]
+    },
+    {
+      "id": "1.3.2",
+      "parent": "1.3",
+      "title": "更新附近环境",
+      "purpose": "导出更新模板为首个视角选择基准层 21×21 格，省略环境 SVG。",
+      "inputs": [
+        {
+          "name": "首个视角 x/y/z / 完整地图",
+          "source": "宿主 getvar"
+        },
+        {
+          "name": "更新条目内容",
+          "source": "导出世界书 uid 5"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "单一基准层 21×21 窗口的名字、描述、缺失格提示",
+          "target": "更新提示词"
+        },
+        {
+          "name": "非环境数据 / 旧待更新字段",
+          "target": "更新提示词"
+        }
+      ],
+      "evidence": [
+        "【无德地图】！！！！！！！！！！！！！！！ (1).json:1"
+      ],
+      "symbol": "世界书 JSON entries[5] / uid 5 / [mvu_update]变量列表 的内联 EJS 模板片段",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "首个视角 / 地图 ← 1.1"
+      ],
+      "diagramOutputs": [
+        "单层 21×21 格 → 更新 AI",
+        "内联 EJS · 世界书 uid 5"
+      ],
+      "desId": "DES.1.3.2.1",
+      "legacyRefs": [
+        "旧主稿：后端 / AI 提示词条目筛选与模板渲染；新增明确列出正文和更新模板差异"
+      ]
+    },
+    {
+      "id": "1.3.3",
+      "parent": "1.3",
+      "title": "渲染变量模板",
+      "purpose": "规范 EJS 标记，以 lodash.template 和 getvar 读取变量并生成文本。",
+      "inputs": [
+        {
+          "name": "source 模板字符串",
+          "source": "选中的世界书条目"
+        },
+        {
+          "name": "variables 变量快照",
+          "source": "1.6 / getVariables({type: chat})"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "渲染后的字符串或无模板时的原文本",
+          "target": "1.6.2 / buildSecondarySystemPrompts"
+        }
+      ],
+      "evidence": [
+        "二次变量解析/二次变量解析.酒馆助手.js:100",
+        "二次变量解析/二次变量解析.酒馆助手.js:109",
+        "二次变量解析/二次变量解析.酒馆助手.js:119",
+        "二次变量解析/二次变量解析.酒馆助手.js:354"
+      ],
+      "symbol": "renderPromptTemplate",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "模板 / 变量 ← 1.6"
+      ],
+      "diagramOutputs": [
+        "条目文本 → 1.6"
+      ],
+      "desId": "DES.1.3.3.1",
+      "legacyRefs": [
+        "旧主稿：后端 / AI 提示词条目筛选与模板渲染；新增明确列出正文和更新模板差异"
+      ]
+    },
+    {
+      "id": "1.4",
+      "parent": "1",
+      "title": "变量命令保护",
+      "purpose": "在COMMAND_PARSED阶段修正路径、计算可见窗口并转存冲突。",
+      "inputs": [
+        {
+          "name": "待应用 commands / variables",
+          "source": "宿主 COMMAND_PARSED；可来自 1.6 的 Mvu.parseMessage"
+        },
+        {
+          "name": "环境与视角影子状态",
+          "source": "宿主 stat_data 的克隆"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "原位改写的 commands",
+          "target": "宿主 MVU 应用到 1.1 状态"
+        },
+        {
+          "name": "完成更新后的 old/new variables（宿主发出）",
+          "target": "1.5"
+        }
+      ],
+      "evidence": [
+        "路径修正.酒馆助手.js:157",
+        "冲突处理.酒馆助手.js:250",
+        "命令守卫.酒馆助手.js:365",
+        "路径修正.酒馆助手.js:284"
+      ],
+      "symbol": "collectEnvironmentLeafTargets/collectEnvironmentVisibleWindows/rerouteEnvironmentConflict",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "待应用commands",
+        "宿主stat_data"
+      ],
+      "diagramOutputs": [
+        "改写后的commands",
+        "old/new variables"
+      ],
+      "desId": "DES.1.4.1",
+      "legacyRefs": [
+        "新增总览职责：旧 FWBS 未覆盖路径修正、冲突处理和命令守卫脚本"
+      ]
+    },
+    {
+      "id": "1.4.1",
+      "parent": "1.4",
+      "title": "提取格级写入",
+      "purpose": "递归收集父级对象下的完整格目标，供命令回调拆分写入。",
+      "inputs": [
+        {
+          "name": "父路径 segments / 对象 value",
+          "source": "路径修正 COMMAND_PARSED 回调"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "到环境/z/y/x 的格级 targets 数组",
+          "target": "回调生成完整格 insert 命令"
+        }
+      ],
+      "evidence": [
+        "路径修正.酒馆助手.js:24",
+        "路径修正.酒馆助手.js:103",
+        "路径修正.酒馆助手.js:128",
+        "路径修正.酒馆助手.js:157",
+        "路径修正.酒馆助手.js:279",
+        "路径修正.酒馆助手.js:284"
+      ],
+      "symbol": "collectEnvironmentLeafTargets",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "父路径 / 对象 ← 命令"
+      ],
+      "diagramOutputs": [
+        "格级目标 → 命令回调"
+      ],
+      "desId": "DES.1.4.1.1",
+      "legacyRefs": [
+        "新增总览职责：旧 FWBS 未覆盖路径修正、冲突处理和命令守卫脚本"
+      ]
+    },
+    {
+      "id": "1.4.2",
+      "parent": "1.4",
+      "title": "计算可见窗口",
+      "purpose": "使用 floor 坐标转换，为所有有效视角建立十尺度方形窗口。",
+      "inputs": [
+        {
+          "name": "statDataShadow.视角",
+          "source": "冲突处理的影子状态"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "十尺度可见窗口集合",
+          "target": "isEnvironmentLeafVisible / 冲突判断"
+        }
+      ],
+      "evidence": [
+        "冲突处理.酒馆助手.js:109",
+        "冲突处理.酒馆助手.js:151",
+        "冲突处理.酒馆助手.js:250"
+      ],
+      "symbol": "collectEnvironmentVisibleWindows",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "各视角 ← 影子状态"
+      ],
+      "diagramOutputs": [
+        "可见窗口 → 冲突判断"
+      ],
+      "desId": "DES.1.4.2.1",
+      "legacyRefs": [
+        "新增总览职责：旧 FWBS 未覆盖路径修正、冲突处理和命令守卫脚本"
+      ]
+    },
+    {
+      "id": "1.4.3",
+      "parent": "1.4",
+      "title": "转存坐标冲突",
+      "purpose": "把已判定的候选冲突转存到原格冲突集合，保留原有格内容。",
+      "inputs": [
+        {
+          "name": "已判定冲突的候选内容 / 原格路径",
+          "source": "insert 冲突检查"
+        },
+        {
+          "name": "命令列表 / 影子状态 / 路径格式",
+          "source": "COMMAND_PARSED 回调"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "指向待处理的坐标冲突.conflict_N 的命令",
+          "target": "宿主 MVU"
+        },
+        {
+          "name": "同步的影子状态",
+          "target": "当前命令处理批次"
+        }
+      ],
+      "evidence": [
+        "冲突处理.酒馆助手.js:214",
+        "冲突处理.酒馆助手.js:311",
+        "冲突处理.酒馆助手.js:337"
+      ],
+      "symbol": "rerouteEnvironmentConflict",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "候选 / 路径 ← 冲突判断"
+      ],
+      "diagramOutputs": [
+        "冲突集合命令 → MVU"
+      ],
+      "desId": "DES.1.4.3.1",
+      "legacyRefs": [
+        "新增总览职责：旧 FWBS 未覆盖路径修正、冲突处理和命令守卫脚本"
+      ]
+    },
+    {
+      "id": "1.5",
+      "parent": "1",
+      "title": "移动后的补图",
+      "purpose": "检测视角移动并为同基准已有尺度补待生成占位格。",
+      "inputs": [
+        {
+          "name": "old/new variables",
+          "source": "宿主 VARIABLE_UPDATE_ENDED，含命令应用结果"
+        },
+        {
+          "name": "新视角坐标 / 已有环境尺度",
+          "source": "new_variables.stat_data"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "补入待生成占位的 stat_data",
+          "target": "宿主变量 / 1.1"
+        },
+        {
+          "name": "补格计数",
+          "target": "脚本状态提示"
+        }
+      ],
+      "evidence": [
+        "添加任务.酒馆助手.js:26",
+        "添加任务.酒馆助手.js:79",
+        "添加任务.酒馆助手.js:108",
+        "添加任务.酒馆助手.js:150"
+      ],
+      "symbol": "getChangedViewNames/runFillForChangedView",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "old/new variables",
+        "视角xyz变化"
+      ],
+      "diagramOutputs": [
+        "待生成占位格",
+        "new_variables.stat_data"
+      ],
+      "desId": "DES.1.5.1",
+      "legacyRefs": [
+        "新增总览职责：旧 FWBS 未覆盖添加任务脚本"
+      ]
+    },
+    {
+      "id": "1.5.1",
+      "parent": "1.5",
+      "title": "检测视角移动",
+      "purpose": "比较新旧xyz找出changed view名称。",
+      "inputs": [
+        {
+          "name": "old_variables / new_variables",
+          "source": "VARIABLE_UPDATE_ENDED 事件"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "发生 xyz 变化的有效视角名数组",
+          "target": "1.5.2 的事件调用者"
+        }
+      ],
+      "evidence": [
+        "添加任务.酒馆助手.js:26"
+      ],
+      "symbol": "getChangedViewNames",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "新旧变量 ← MVU 事件"
+      ],
+      "diagramOutputs": [
+        "移动视角名 → 1.5.2"
+      ],
+      "desId": "DES.1.5.1.1",
+      "legacyRefs": [
+        "新增总览职责：旧 FWBS 未覆盖添加任务脚本"
+      ]
+    },
+    {
+      "id": "1.5.2",
+      "parent": "1.5",
+      "title": "填充待生成格",
+      "purpose": "在已有尺度补缺失占位；满足条件时向更粗尺度扩展一层，最多 n=9。",
+      "inputs": [
+        {
+          "name": "statData / viewName / viewData",
+          "source": "移动检测事件回调"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "新增占位后的 statData（原对象）",
+          "target": "宿主 new_variables / 1.1"
+        },
+        {
+          "name": "existingScale / expandedScale 计数",
+          "target": "事件回调统计"
+        }
+      ],
+      "evidence": [
+        "添加任务.酒馆助手.js:79",
+        "添加任务.酒馆助手.js:108",
+        "添加任务.酒馆助手.js:150"
+      ],
+      "symbol": "runFillForChangedView",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "视角 / 地图 ← 事件回调"
+      ],
+      "diagramOutputs": [
+        "待生成格 → 1.1 / 宿主",
+        "补格计数 → 状态提示"
+      ],
+      "desId": "DES.1.5.2.1",
+      "legacyRefs": [
+        "新增总览职责：旧 FWBS 未覆盖添加任务脚本"
+      ]
+    },
+    {
+      "id": "1.6",
+      "parent": "1",
+      "title": "二次变量解析",
+      "purpose": "筛选世界书条目、组装请求、调用LLM解析并回写变量。",
+      "inputs": [
+        {
+          "name": "世界书条目 / 渲染文本",
+          "source": "宿主世界书 / 1.3"
+        },
+        {
+          "name": "最新助理正文、消息 data、聊天变量",
+          "source": "TavernHelper / MVU"
+        },
+        {
+          "name": "模型设置 / 手动或自动事件",
+          "source": "配置面板 / 宿主生命周期"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "ordered_prompts / 生成配置",
+          "target": "宿主 generateRaw / 外部模型"
+        },
+        {
+          "name": "待应用 commands",
+          "target": "宿主 Mvu.parseMessage / 1.4"
+        },
+        {
+          "name": "nextMessageData / refresh: all",
+          "target": "同一助理楼层 data / 1.1 宿主状态"
+        }
+      ],
+      "evidence": [
+        "二次变量解析/二次变量解析.酒馆助手.js:275",
+        "二次变量解析/二次变量解析.酒馆助手.js:297",
+        "二次变量解析/二次变量解析.酒馆助手.js:333",
+        "二次变量解析/二次变量解析.酒馆助手.js:1152",
+        "二次变量解析/二次变量解析.酒馆助手.js:1204",
+        "二次变量解析/二次变量解析.酒馆助手.js:1205",
+        "二次变量解析/二次变量解析.酒馆助手.js:1211",
+        "二次变量解析/二次变量解析.酒馆助手.js:1213",
+        "二次变量解析/二次变量解析.酒馆助手.js:771",
+        "二次变量解析/二次变量解析.酒馆助手.js:842",
+        "二次变量解析/二次变量解析.酒馆助手.js:890",
+        "二次变量解析/二次变量解析.酒馆助手.js:1263"
+      ],
+      "symbol": "collectSecondaryPromptEntries/buildPromptMessages/runSecondaryVariableParse",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "世界书条目",
+        "最新assistant楼层data"
+      ],
+      "diagramOutputs": [
+        "nextMessageData",
+        "待应用commands"
+      ],
+      "desId": "DES.1.6.1",
+      "legacyRefs": [
+        "旧主稿：后端 / 世界书聚合与 Prompt 组装、数据处理脚本与回写链、生命周期、按钮与调试接口"
+      ]
+    },
+    {
+      "id": "1.6.1",
+      "parent": "1.6",
+      "title": "筛选世界书条目",
+      "purpose": "收集启用的非 plot 条目及禁用但匹配 update 的条目。",
+      "inputs": [
+        {
+          "name": "settings 的条目匹配规则",
+          "source": "脚本配置"
+        },
+        {
+          "name": "绑定的角色、聊天、全局世界书条目",
+          "source": "collectBoundWorldbookNames / TavernHelper"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "按规则选中的条目列表",
+          "target": "1.6.2"
+        },
+        {
+          "name": "条目预览状态",
+          "target": "二次解析面板"
+        }
+      ],
+      "evidence": [
+        "二次变量解析/二次变量解析.酒馆助手.js:275",
+        "二次变量解析/二次变量解析.酒馆助手.js:297",
+        "二次变量解析/二次变量解析.酒馆助手.js:311",
+        "二次变量解析/二次变量解析.酒馆助手.js:312"
+      ],
+      "symbol": "collectSecondaryPromptEntries",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "世界书 / 设置 ← 宿主"
+      ],
+      "diagramOutputs": [
+        "选中条目 → 1.6.2"
+      ],
+      "desId": "DES.1.6.1.1",
+      "legacyRefs": [
+        "旧主稿：后端 / 世界书聚合与 Prompt 组装、数据处理脚本与回写链、生命周期、按钮与调试接口"
+      ]
+    },
+    {
+      "id": "1.6.2",
+      "parent": "1.6",
+      "title": "组装更新请求",
+      "purpose": "用渲染后的条目文本和内置prompt顺序构建消息。",
+      "inputs": [
+        {
+          "name": "entries / settings / targetReply",
+          "source": "1.6.1 / 设置 / 最新助理正文"
+        },
+        {
+          "name": "variables 变量快照 / 渲染文本",
+          "source": "宿主聊天变量 / 1.3.3"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "orderedPrompts 消息数组",
+          "target": "1.6.3 的 generateRaw 配置"
+        }
+      ],
+      "evidence": [
+        "二次变量解析/二次变量解析.酒馆助手.js:333",
+        "二次变量解析/二次变量解析.酒馆助手.js:354",
+        "二次变量解析/二次变量解析.酒馆助手.js:372"
+      ],
+      "symbol": "buildPromptMessages",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "条目 / 正文 / 变量",
+        "渲染文本 ← 1.3"
+      ],
+      "diagramOutputs": [
+        "请求消息 → 1.6.3"
+      ],
+      "desId": "DES.1.6.2.1",
+      "legacyRefs": [
+        "旧主稿：后端 / 世界书聚合与 Prompt 组装、数据处理脚本与回写链、生命周期、按钮与调试接口"
+      ]
+    },
+    {
+      "id": "1.6.3",
+      "parent": "1.6",
+      "title": "生成解析并回写",
+      "purpose": "调用generateRaw与Mvu.parseMessage，把nextMessageData写回同楼层。",
+      "inputs": [
+        {
+          "name": "manual / reason / settings",
+          "source": "按钮、生命周期或调试接口"
+        },
+        {
+          "name": "正文、原消息 data、chat 变量、世界书",
+          "source": "宿主 API / 1.6.1"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "generatedText / 待解析变量指令",
+          "target": "Mvu.parseMessage / 1.4"
+        },
+        {
+          "name": "nextMessageData",
+          "target": "TavernHelper.setChatMessage 的 data 字段 / 1.1"
+        },
+        {
+          "name": "运行结果与状态",
+          "target": "调用者 / 面板"
+        }
+      ],
+      "evidence": [
+        "二次变量解析/二次变量解析.酒馆助手.js:1204",
+        "二次变量解析/二次变量解析.酒馆助手.js:1205",
+        "二次变量解析/二次变量解析.酒馆助手.js:1211",
+        "二次变量解析/二次变量解析.酒馆助手.js:1213",
+        "二次变量解析/二次变量解析.酒馆助手.js:1263",
+        "二次变量解析/二次变量解析.酒馆助手.js:1264",
+        "二次变量解析/二次变量解析.酒馆助手.js:1277"
+      ],
+      "symbol": "runSecondaryVariableParse",
+      "status": "源码存在；酒馆集成运行未验证",
+      "diagramInputs": [
+        "事件 / 正文 / data",
+        "响应 ← 外部模型"
+      ],
+      "diagramOutputs": [
+        "命令 → MVU / 1.4",
+        "消息 data → 1.1 / 宿主"
+      ],
+      "desId": "DES.1.6.3.1",
+      "legacyRefs": [
+        "旧主稿：后端 / 世界书聚合与 Prompt 组装、数据处理脚本与回写链、生命周期、按钮与调试接口"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "source": "1.1",
+      "target": "1.2",
+      "variables": [
+        "完整mapData",
+        "视角"
+      ],
+      "label": "完整地图供渲染与交互",
+      "via": "getMapData/getAllVariables",
+      "evidence": [
+        "index.html:558",
+        "index.html:1163"
+      ],
+      "status": "源码存在；酒馆集成运行未验证"
+    },
+    {
+      "source": "1.1",
+      "target": "1.3",
+      "variables": [
+        "stat_data",
+        "视角坐标"
+      ],
+      "label": "从宿主变量取发送副本",
+      "via": "世界书getvar或chat变量快照",
+      "evidence": [
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:4",
+        "提示词条目/plot/001_[mvu_plot]变量列表.txt:26",
+        "二次变量解析/二次变量解析.酒馆助手.js:109",
+        "二次变量解析/二次变量解析.酒馆助手.js:1204"
+      ],
+      "status": "源码存在；酒馆集成运行未验证"
+    },
+    {
+      "source": "1.3",
+      "target": "1.6",
+      "variables": [
+        "渲染后的条目文本"
+      ],
+      "label": "渲染条目供二次请求选用",
+      "via": "buildSecondarySystemPrompts调用renderPromptTemplate",
+      "evidence": [
+        "二次变量解析/二次变量解析.酒馆助手.js:119",
+        "二次变量解析/二次变量解析.酒馆助手.js:354"
+      ],
+      "status": "源码存在；酒馆集成运行未验证"
+    },
+    {
+      "source": "1.6",
+      "target": "1.4",
+      "variables": [
+        "待应用commands"
+      ],
+      "label": "解析触发命令保护",
+      "via": "Mvu.parseMessage触发宿主COMMAND_PARSED事件（启用相应脚本时）",
+      "evidence": [
+        "二次变量解析/二次变量解析.酒馆助手.js:1211",
+        "路径修正.酒馆助手.js:157",
+        "冲突处理.酒馆助手.js:250"
+      ],
+      "status": "源码存在；酒馆集成运行未验证"
+    },
+    {
+      "source": "1.4",
+      "target": "1.1",
+      "variables": [
+        "改写后的commands"
+      ],
+      "label": "交宿主MVU应用更新",
+      "via": "宿主MVU应用变量更新（非guard直接保存独立数据库）",
+      "evidence": [
+        "路径修正.酒馆助手.js:284",
+        "冲突处理.酒馆助手.js:337"
+      ],
+      "status": "源码存在；酒馆集成运行未验证"
+    },
+    {
+      "source": "1.4",
+      "target": "1.5",
+      "variables": [
+        "old/new variables"
+      ],
+      "label": "宿主完成更新后检测移动",
+      "via": "宿主完成更新后的VARIABLE_UPDATE_ENDED（职责关系非注册顺序保证）",
+      "evidence": [
+        "路径修正.酒馆助手.js:284",
+        "添加任务.酒馆助手.js:150"
+      ],
+      "status": "源码存在；酒馆集成运行未验证"
+    },
+    {
+      "source": "1.5",
+      "target": "1.1",
+      "variables": [
+        "补入待生成占位的stat_data"
+      ],
+      "label": "占位回写变量",
+      "via": "修改new_variables.stat_data交回宿主",
+      "evidence": [
+        "添加任务.酒馆助手.js:108",
+        "添加任务.酒馆助手.js:150"
+      ],
+      "status": "源码存在；酒馆集成运行未验证"
+    },
+    {
+      "source": "1.6",
+      "target": "1.1",
+      "variables": [
+        "nextMessageData"
+      ],
+      "label": "同楼层data回写",
+      "via": "TavernHelper.setChatMessage data字段，同一楼层refresh all",
+      "evidence": [
+        "二次变量解析/二次变量解析.酒馆助手.js:1211",
+        "二次变量解析/二次变量解析.酒馆助手.js:1213"
+      ],
+      "status": "源码存在；酒馆集成运行未验证"
+    }
+  ],
+  "notes": [
+    {
+      "topic": "完整地图与发送视图",
+      "note": "地图以宿主 MVU 的 stat_data 保留。提示词模板读取并筛选环境内容，裁剪本身不会删除远处地图。变量仍可被显式更新或删除；可复用不等于不可变，也不是独立数据库备份。"
+    },
+    {
+      "topic": "裁剪范围",
+      "note": "空间裁剪主要针对环境。plot 模板中的动物、视角等非环境数据仍整段复制；多视角窗口可能重复输出，未实现固定 token 预算或测得节省比例。页面缩放和雾效属于显示逻辑，与 AI 提示词裁剪不同。"
+    },
+    {
+      "topic": "独立正文模板",
+      "note": "提示词条目/plot/001_[mvu_plot]变量列表.txt 对所有有效视角选择 n=0…9 的尺度层。基准 z 与 x/10^n、y/10^n 使用 round，方形窗口半径为 max(1,10−2n) 格。仅输出已有环境格的名字、描述、有效 SVG 和待处理坐标冲突；基准层任务只从发送副本省略。"
+    },
+    {
+      "topic": "导出世界书中的两种模板",
+      "note": "世界书 JSON uid 4 的旧 plot 模板使用 floor、浅复制以及旧待更新字段；uid 5 的 update 模板只取首个视角，用 round 得到基准 z、trunc 得到 x/y 中心，固定 21×21 单层窗口，输出名字、描述和缺失格提示，不输出环境 SVG。实际行为取决于导入条目，独立文件与导出 JSON 不会自动同步。"
+    },
+    {
+      "topic": "尺度与距离",
+      "note": "每增加一个尺度级别，坐标单位放大 10 倍。窗口半径的格数减少并不表示覆盖的实际距离缩小；细尺度提供附近细节，粗尺度可提供更远处的概貌。窗口是方形范围，不是圆形距离阈值。"
+    },
+    {
+      "topic": "命令保护的边界",
+      "note": "拆分版路径修正和冲突处理在 COMMAND_PARSED 改写命令。冲突转存条件针对 insert 写入已有且不可见的环境格；set/remove 不受这一条件保护，也没有自动裁决。集成命令守卫包含重叠但不同的拆分/补图行为，仓库未确定其与拆分脚本的启用组合和加载顺序。"
+    },
+    {
+      "topic": "移动补图与二次更新",
+      "note": "添加任务在 VARIABLE_UPDATE_ENDED 补待生成占位，而非生成最终内容。无已有环境尺度时返回。二次解析等待正文生成及首轮变量更新后再按设置触发，以最新消息 data 的克隆进行 MVU 解析，回写同一助理楼层 data；显示占位脚本修改的则是 message 文本。"
+    },
+    {
+      "topic": "宿主边界与验证",
+      "note": "地图业务位于 index.html 的内联模块；App.vue 是占位界面，index.ts 只是轻入口。旧 FWBS 的后端是酒馆宿主脚本。变量存储、世界书、事件、模型生成和消息刷新依赖 TavernHelper/MVU 及外部服务。本次只检查源码与文档，未运行酒馆集成或请求项目模型服务。"
+    },
+    {
+      "topic": "旧文档与编号",
+      "note": "旧命名 FWBS 和原 README 图片保留。新编号只到第三层，函数助手与内联模板以来源链接说明。旧文档的 src/无德地图/ 路径属于历史布局，新文档使用当前平铺仓库路径；新增涵盖旧 FWBS 缺少的保护与补图脚本。"
+    },
+    {
+      "topic": "作者已披露的限制",
+      "note": "原 README 说明二次变量更新未充分测试、AI 有时不更新或尺寸有误，数据库绿灯地点记忆仍在进行中。多视角扩展、联机及多模型分工应保留为可能方向，不能据此认定已验证可用。"
+    }
+  ],
+  "readmeSummary": "无德地图用于在酒馆 AI 角色扮演中生成并保留可复用地图。它按视角位置和地图尺度筛选发给 AI 的环境信息：附近提供细节，远处减少细节，避免无关地图内容占据上下文。完整地图保留在 MVU 变量中，不会因为本轮提示词没有发送而被删除。"
+}
